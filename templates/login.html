@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>企业人事考勤管理系统</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+body.login-body {
+  display: flex; justify-content: center; align-items: center; height: 100vh;
+  background: url('{{ url_for("static", filename="img/login.jpg") }}') no-repeat center center;
+  background-size: cover;
+}
+.login-card {
+  background: rgba(255,255,255,0.9); padding: 40px 35px; border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15); width: 400px; text-align: center;
+}
+.subtitle { color: #888; margin-bottom: 25px; }
+.form-group { text-align: left; margin-bottom: 20px; }
+input, select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+
+.btn-login {
+  width: 100%;
+  padding: 12px;
+  background: #245c84;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+.btn-login:hover { background: #1f4f71; }
+
+#error-msg { color: red; margin-top: 15px; display: none; }
+
+.link-group {
+  margin-top: 15px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.link-group a {
+  color: #1976d2;
+  text-decoration: none;
+}
+
+.link-group a:hover {
+  text-decoration: underline;
+}
+</style>
+</head>
+<body class="login-body">
+<div class="login-card">
+  <h2>企业人事考勤管理系统</h2>
+  <p class="subtitle">Enterprise Attendance System</p>
+
+  <form id="loginForm">
+    <div class="form-group">
+      <label>手机号/账号</label>
+      <input type="text" name="phone" placeholder="请输入手机号或账号" required>
+    </div>
+
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" name="password" placeholder="请输入密码">
+    </div>
+
+    <div class="form-group">
+      <label>角色</label>
+      <select name="role" id="roleSelect">
+        <option value="employee">员工</option>
+        <option value="admin">部门经理</option>
+        <option value="supervisor">考勤主管</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn-login">登录</button>
+
+    <div class="link-group">
+      <a href="/register">注册</a>
+      <a href="/forgot_password">忘记密码？</a>
+    </div>
+  </form>
+
+  <p id="error-msg"></p>
+</div>
+
+<script>
+const loginForm = document.getElementById('loginForm');
+const errorMsg = document.getElementById('error-msg');
+
+// 提交表单
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault(); // 阻止默认表单提交
+
+  const formData = new FormData(loginForm);
+  const phone = formData.get('phone');
+  const password = formData.get('password');
+  const role = formData.get('role');
+
+  // 前端空值验证
+  if (!phone) {
+    alert('账号不能为空！');
+    return; // 阻止继续提交
+  }
+  if (!password) {
+    alert('密码不能为空！');
+    return; // 阻止继续提交
+  }
+
+  const payload = { phone, password, role, mode: 'password' };
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+
+    if (result.success) {
+      // 根据角色跳转页面
+      if (role === 'employee') window.location.href = '/employee/employee_main';
+      else if (role === 'admin') window.location.href = '/admin/admin_main';
+      else if (role === 'supervisor') window.location.href = '/supervisor/supervisor_main';
+    } else {
+      errorMsg.textContent = result.msg;
+      errorMsg.style.display = 'block';
+    }
+  } catch {
+    errorMsg.textContent = "网络错误，请稍后重试";
+    errorMsg.style.display = 'block';
+  }
+});
+
+</script>
+</body>
+</html>

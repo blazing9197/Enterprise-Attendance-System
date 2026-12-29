@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>部门管理</title>
+<style>
+html, body { height:100%; margin:0; font-family:"Microsoft YaHei"; }
+.card { max-width:800px; margin:40px auto; padding:40px 25px; background:rgba(255,255,255,0.9); border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,0.08); text-align:center; }
+.card h3 { margin-bottom:15px; color:#2a6f9e; font-size:22px; }
+.card table { width:100%; border-collapse: collapse; margin-bottom:20px; }
+.card th, .card td { border:1px solid #ccc; padding:8px; text-align:center; }
+.card select, .card input { padding:8px; margin-bottom:10px; border-radius:6px; border:1px solid #ccc; font-size:16px; }
+.card button { padding:10px 20px; border:none; border-radius:6px; background:#2a6f9e; color:#fff; cursor:pointer; font-weight:bold; }
+.card button:hover { background:#1f557c; }
+.back-home { display:inline-block; padding:10px 20px; background:#2a6f9e; color:#fff; border-radius:6px; text-decoration:none; font-weight:bold; margin-top:20px; }
+.back-home:hover { background:#1f557c; }
+
+/* 🔹 操作链接样式 */
+.action-link {
+  color: #2a6f9e;
+  text-decoration: none;
+  font-size: 14px;
+  margin: 0 5px;
+}
+.action-link:hover {
+  text-decoration: underline;
+  color: #1f557c;
+}
+td.actions {
+  white-space: nowrap;
+  width: 100px;
+}
+
+/* 🌟 美化后的弹窗样式 */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.45);
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.3s ease-in-out;
+  z-index: 999;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.modal-content {
+  background: linear-gradient(to bottom right, #ffffff, #f7faff);
+  padding: 25px 30px;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  text-align: left;
+  width: 360px;
+  animation: popUp 0.25s ease-out;
+}
+@keyframes popUp {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.modal-content h4 {
+  margin-top: 0;
+  color: #2a6f9e;
+  text-align: center;
+  border-bottom: 2px solid #e6edf3;
+  padding-bottom: 8px;
+  margin-bottom: 15px;
+  font-size: 20px;
+}
+.modal-content label {
+  font-weight: bold;
+  color: #333;
+  display: block;
+  margin-top: 10px;
+}
+.modal-content input,
+.modal-content select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border-radius: 8px;
+  border: 1px solid #cdd8e4;
+  font-size: 15px;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+.modal-content input:focus,
+.modal-content select:focus {
+  outline: none;
+  border-color: #2a6f9e;
+  box-shadow: 0 0 6px rgba(42,111,158,0.25);
+}
+.modal-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.btn-save, .btn-cancel {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+  font-size: 15px;
+}
+.btn-save {
+  background: #2a6f9e;
+  color: #fff;
+  margin-right: 10px;
+}
+.btn-save:hover {
+  background: #1f557c;
+}
+.btn-cancel {
+  background: #f1f3f5;
+  color: #333;
+}
+.btn-cancel:hover {
+  background: #e0e3e6;
+}
+</style>
+</head>
+<body>
+<div class="card">
+    <h3>现有部门的经理及员工</h3>
+    <table>
+        <tr>
+            <th>部门名称</th>
+            <th>部门经理</th>
+            <th style="width:90px;">操作</th>
+        </tr>
+        {% for dept in departments %}
+        <tr>
+            <td>{{ dept.department_name }}</td>
+            <td>{{ dept.manager_name or '暂无部门经理' }}</td>
+            <td class="actions">
+                <a href="javascript:void(0)" class="action-link" onclick="openEditModal('{{ dept.department_id }}', '{{ dept.department_name }}')">编辑</a> |
+                <a href="javascript:void(0)" class="action-link" onclick="deleteDept('{{ dept.department_id }}')">删除</a> |
+                <a href="{{ url_for('supervisor_department_check_in_users', dept_id=dept.department_id) }}" class="action-link">查看员工</a>
+            </td>
+        </tr>
+        {% endfor %}
+
+        <!-- 🔹 未分配部门虚拟行，仅当有员工未分配部门时显示 -->
+        {% if unassigned_users|length > 0 %}
+        <tr>
+            <td>暂时流转</td>
+            <td>—</td>
+            <td class="actions">
+                <a href="{{ url_for('supervisor_department_check_in_users', dept_id='unassigned') }}" class="action-link">查看员工</a>
+            </td>
+        </tr>
+        {% endif %}
+    </table>
+
+    <h3>新增部门</h3>
+    <form method="POST">
+        <input type="text" name="deptName" placeholder="部门名称" required>
+        <select name="managerId" required>
+            <option value="">选择部门经理</option>
+            {% for user in users %}
+            <option value="{{ user.user_id }}">{{ user.username }}</option>
+            {% endfor %}
+        </select>
+        <br>
+        <button type="submit">添加部门</button>
+    </form>
+
+    <a class="back-home" href="#" onclick="goHome()">🏠 返回首页</a>
+</div>
+
+
+<!-- 🔹 编辑弹窗 -->
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <h4>编辑部门</h4>
+    <input type="hidden" id="editDeptId">
+    <label>部门名称：</label>
+    <input type="text" id="editDeptName" required>
+    <label>主管：</label>
+    <select id="editManagerId" required>
+      <option value="">选择部门经理</option>
+      {% for user in users %}
+      <option value="{{ user.user_id }}">{{ user.username }}</option>
+      {% endfor %}
+    </select>
+    <div class="modal-buttons">
+      <button class="btn-save" onclick="saveEdit()">💾 保存修改</button>
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) iframe.src = "{{ url_for('supervisor_home') }}";
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l => l.classList.remove("active"));
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if (homeLink) homeLink.classList.add("active");
+    if (parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+
+/* 🔹 打开编辑弹窗 */
+function openEditModal(id, name) {
+  document.getElementById('editDeptId').value = id;
+  document.getElementById('editDeptName').value = name;
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+/* 🔹 关闭弹窗 */
+function closeModal() {
+  document.getElementById('editModal').style.display = 'none';
+}
+
+/* 🔹 保存修改 */
+function saveEdit() {
+  const id = document.getElementById('editDeptId').value;
+  const name = document.getElementById('editDeptName').value;
+  const manager = document.getElementById('editManagerId').value;
+
+  fetch(`/supervisor/department/edit/${id}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: `deptName=${encodeURIComponent(name)}&managerId=${encodeURIComponent(manager)}`
+  })
+  .then(res => res.json())
+  .then(data => {
+    alert(data.msg);
+    if (data.success) location.reload();
+  });
+}
+
+/* 🔹 删除部门 */
+function deleteDept(id) {
+  if (!confirm('确定删除该部门吗？')) return;
+  fetch(`/supervisor/department/delete/${id}`, {method: 'POST'})
+  .then(res => res.json())
+  .then(data => {
+    alert(data.msg);
+    if (data.success) location.reload();
+  });
+}
+</script>
+</body>
+</html>

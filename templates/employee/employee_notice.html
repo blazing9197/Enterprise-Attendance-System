@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>系统公告</title>
+<style>
+body {
+    margin: 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    background: transparent;
+    overflow: auto;
+}
+.card {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 40px 25px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.card h2 {
+    margin-bottom: 25px;
+    color: #2a6f9e;
+    font-size: 28px;
+    text-align: center;
+}
+.notice-list {
+    width: 100%;
+}
+.notice-item {
+    background: #f0f4ff;
+    padding: 15px;
+    border-left: 4px solid #2a6f9e;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    position: relative;
+    transition: all 0.3s ease;
+}
+.notice-item:hover {
+    background: #e6efff;
+}
+.notice-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+.notice-title-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.arrow {
+    font-size: 14px;
+    color: #2a6f9e;
+    transition: transform 0.3s ease;
+}
+.notice-item.expanded .arrow {
+    transform: rotate(90deg);
+}
+.notice-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, opacity 0.4s ease;
+    opacity: 0;
+    margin-bottom: 8px;
+    color: #333;
+}
+.notice-item.expanded .notice-content {
+    max-height: 500px;
+    opacity: 1;
+}
+.back-home {
+    display: inline-block;
+    padding: 10px 20px;
+    background: #2a6f9e;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    margin-top: 30px;
+}
+.back-home:hover {
+    background: #1f557c;
+    transform: translateY(-2px);
+}
+
+/* 固定行数样式 */
+.notice-list-container {
+    width: 100%;
+    max-height: 500px; /* 固定高度 */
+    overflow-y: auto; /* 垂直滚动 */
+    padding-right: 5px;
+}
+
+/* 滚动条样式 */
+.notice-list-container::-webkit-scrollbar {
+    width: 6px;
+}
+.notice-list-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+.notice-list-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 10px;
+}
+.notice-list-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📢 系统公告</h2>
+
+    <div class="notice-list-container">
+        <div class="notice-list" id="noticeList"></div>
+    </div>
+
+    <button type="button" class="back-home" onclick="goHome()">🏠 返回首页</button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadNotices();
+});
+
+function loadNotices() {
+    fetch('/api/notice/list')
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById('noticeList');
+        list.innerHTML = '';
+
+        if (!data || data.length === 0) {
+            list.innerHTML = '<div class="notice-item"><div class="notice-title">暂无公告</div></div>';
+            return;
+        }
+
+        data.forEach(notice => {
+            const div = document.createElement('div');
+            div.className = 'notice-item';
+            div.setAttribute('data-id', notice.notice_id);
+
+            div.innerHTML = `
+                <div class="notice-title">
+                    <div class="notice-title-left">
+                        <span class="arrow">▶</span>
+                        <span class="title-text">📝 ${notice.title || '公告'}</span>
+                    </div>
+                </div>
+                <div class="notice-content">
+                    ${notice.content}<br>
+                    <small>发布人: ${notice.created_by} | 发布时间: ${notice.created_at}</small><br>
+                    ${notice.updated_by ? `<small>最后修改人: ${notice.updated_by} | 修改时间: ${notice.updated_at}</small>` : ''}
+                </div>
+            `;
+
+            div.querySelector('.notice-title').addEventListener('click', () => {
+                div.classList.toggle('expanded');
+            });
+
+            list.appendChild(div);
+        });
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById('noticeList').innerHTML = '<div class="notice-item"><div class="notice-title">公告加载失败</div></div>';
+    });
+}
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) {
+        iframe.src = "{{ url_for('employee_home') }}";
+    }
+    if (parent.document) {
+        const menuLinks = parent.document.querySelectorAll('.sidebar-menu a');
+        menuLinks.forEach(link => link.classList.remove('active'));
+        const homeLink = parent.document.querySelector('.sidebar-menu a[data-bg="employee_home.jpg"]');
+        if (homeLink) homeLink.classList.add('active');
+    }
+}
+</script>
+
+</body>
+</html>

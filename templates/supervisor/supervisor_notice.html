@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>考勤主管公告管理</title>
+<style>
+body {
+    margin: 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    background: transparent;
+    overflow: auto;
+}
+.card {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 40px 25px;
+    background: rgba(255,255,255,0.88);
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.card h2 {
+    margin-bottom: 20px;
+    color: #2a6f9e;
+    font-size: 26px;
+    text-align: center;
+}
+.card input, .card textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+.card textarea {
+    height: 100px;
+    resize: none;
+}
+.card button.publish-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #2a6f9e;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    margin-bottom: 20px;
+}
+.card button.publish-btn:hover {
+    background: #1f557c;
+    transform: translateY(-2px);
+}
+.notice-list {
+    width: 100%;
+}
+.notice-item {
+    background: #f0f4ff;
+    padding: 15px;
+    border-left: 4px solid #2a6f9e;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    position: relative;
+    transition: all 0.3s ease;
+}
+.notice-item:hover {
+    background: #e6efff;
+}
+.notice-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+.notice-title-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.arrow {
+    font-size: 14px;
+    color: #2a6f9e;
+    transition: transform 0.3s ease;
+}
+.notice-item.expanded .arrow {
+    transform: rotate(90deg);
+}
+.notice-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, opacity 0.4s ease;
+    opacity: 0;
+    margin-bottom: 8px;
+    color: #333;
+}
+.notice-item.expanded .notice-content {
+    max-height: 500px;
+    opacity: 1;
+}
+.delete-btn, .edit-btn {
+    border: none;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+.edit-btn {
+    background: #f39c12;
+    margin-left: 5px;
+}
+.delete-btn {
+    background: #e74c3c;
+    margin-left: 5px;
+}
+.back-home {
+    display: inline-block;
+    padding: 10px 20px;
+    background: #2a6f9e;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    margin-top: 30px;
+}
+.back-home:hover {
+    background: #1f557c;
+    transform: translateY(-2px);
+}
+
+/* ======= 弹窗 ======= */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+.modal-content {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    width: 520px;
+    max-width: 95%;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+}
+.modal-content h3 {
+    margin-top: 0;
+    color: #2a6f9e;
+    text-align: center;
+}
+.modal-content input, .modal-content textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+.modal-content textarea {
+    height: 160px;
+    resize: none;
+}
+.modal-buttons {
+    text-align: right;
+    margin-top: 15px;
+}
+.modal-buttons button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-left: 10px;
+}
+.modal-buttons .confirm-btn {
+    background: #2a6f9e;
+    color: white;
+}
+.modal-buttons .cancel-btn {
+    background: #aaa;
+    color: white;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📢 系统公告管理</h2>
+
+    <input type="text" id="noticeTitle" placeholder="输入公告标题...">
+    <textarea id="noticeText" placeholder="输入新的公告内容..."></textarea>
+    <button class="publish-btn" onclick="addNotice()">发布公告</button>
+
+    <div class="notice-list" id="noticeList"></div>
+
+    <button type="button" class="back-home" onclick="goHome()">🏠 返回首页</button>
+</div>
+
+<!-- 编辑公告弹窗 -->
+<div id="editModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <h3>✏️ 编辑公告</h3>
+        <div style="position: relative; width: 100%; margin-top:10px;">
+            <input type="text" id="editTitle" placeholder="公告标题">
+            <div id="editTitleCounter" style="
+                position: absolute;
+                right: 10px;
+                bottom: 8px;
+                font-size: 12px;
+                color: black;
+            ">0 / 20</div>
+        </div>
+        <div style="position: relative; width: 100%; margin-top:10px;">
+            <textarea id="editContent" placeholder="公告内容"></textarea>
+            <div id="editContentCounter" style="
+                position: absolute;
+                right: 10px;
+                bottom: 8px;
+                font-size: 12px;
+                color: black;
+            ">0 / 200</div>
+        </div>
+        <div class="modal-buttons">
+            <button class="cancel-btn" onclick="closeModal()">取消</button>
+            <button class="confirm-btn" onclick="confirmEdit()">确认修改</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let editingNoticeId = null;
+let noticesData = []; // 存储公告数据
+
+window.onload = function() {
+    loadNotices();
+
+    if (parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+
+// ===== 字数监控函数 =====
+function updateCounter(input, counter, min, max) {
+    const len = input.value.length;
+    counter.textContent = `${len} / ${max}`;
+    counter.style.color = (len < min || len > max) ? 'red' : 'green';
+}
+
+// ===== 新增公告输入框和计数器 =====
+const titleInput = document.getElementById('noticeTitle');
+const contentInput = document.getElementById('noticeText');
+
+const titleCounter = document.createElement('div');
+titleCounter.style.cssText = "font-size:12px;color:black;margin-top:-12px;margin-bottom:10px;align-self:flex-end;";
+titleCounter.textContent = "0 / 20";
+titleInput.insertAdjacentElement('afterend', titleCounter);
+
+const contentCounter = document.createElement('div');
+contentCounter.style.cssText = "font-size:12px;color:black;margin-top:-12px;margin-bottom:10px;align-self:flex-end;";
+contentCounter.textContent = "0 / 200";
+contentInput.insertAdjacentElement('afterend', contentCounter);
+
+titleInput.addEventListener('input', ()=>updateCounter(titleInput,titleCounter,5,20));
+contentInput.addEventListener('input', ()=>updateCounter(contentInput,contentCounter,5,200));
+
+// ===== 加载公告 =====
+function loadNotices() {
+    fetch('/api/supervisor/notice/list')
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById('noticeList');
+        list.innerHTML = '';
+        if(!data.success) return alert(data.msg);
+
+        noticesData = data.data;
+
+        data.data.forEach(notice => {
+            const div = document.createElement('div');
+            div.className = 'notice-item';
+            div.setAttribute('data-id', notice.notice_id);
+
+            div.innerHTML = `
+                <div class="notice-title">
+                    <div class="notice-title-left">
+                        <span class="arrow">▶</span>
+                        <span class="title-text">📝 ${notice.title || '公告'}</span>
+                    </div>
+                    <div>
+                        <button class="edit-btn" onclick="openEditModal(${notice.notice_id})">编辑</button>
+                        <button class="delete-btn" onclick="deleteNotice(event)">删除</button>
+                    </div>
+                </div>
+                <div class="notice-content">
+                    ${notice.content}<br>
+                    <small>发布人: ${notice.created_name || '考勤主管'} | 发布时间: ${notice.created_at || ''}</small><br>
+                    <small>最后修改人: ${notice.updated_name || '—'} | 修改时间: ${notice.updated_at || '—'}</small>
+                </div>
+            `;
+
+            div.querySelector('.notice-title').addEventListener('click', e => {
+                if(e.target.classList.contains('edit-btn')||e.target.classList.contains('delete-btn')) return;
+                div.classList.toggle('expanded');
+            });
+
+            list.appendChild(div);
+        });
+    });
+}
+
+// ===== 发布公告 =====
+function addNotice() {
+    const title = titleInput.value.trim();
+    const content = contentInput.value.trim();
+
+    if(title.length < 5 || title.length > 20) return alert("标题字数需在5~20之间！");
+    if(content.length < 5 || content.length > 200) return alert("内容字数需在5~200之间！");
+
+    fetch('/api/supervisor/notice/add',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title,content})
+    }).then(res=>res.json())
+      .then(res=>{
+        if(res.success){
+            loadNotices();
+            titleInput.value = '';
+            contentInput.value = '';
+            updateCounter(titleInput,titleCounter,5,20);
+            updateCounter(contentInput,contentCounter,5,200);
+            alert("公告发布成功！");
+        }else alert(res.msg);
+    });
+}
+
+// ===== 删除公告 =====
+function deleteNotice(e) {
+    e.stopPropagation();
+    if(!confirm("确定要删除这条公告吗？")) return;
+    const id = e.target.closest('.notice-item').getAttribute('data-id');
+
+    fetch(`/api/supervisor/notice/delete/${id}`,{method:'DELETE'})
+    .then(res=>res.json())
+    .then(res=>{
+        if(res.success){
+            loadNotices();
+            alert("公告删除成功！");
+        }else alert(res.msg);
+    });
+}
+
+// ===== 编辑公告 =====
+const editTitleInput = document.getElementById('editTitle');
+const editContentInput = document.getElementById('editContent');
+const editTitleCounter = document.getElementById('editTitleCounter');
+const editContentCounter = document.getElementById('editContentCounter');
+
+editTitleInput.addEventListener('input', () => updateCounter(editTitleInput, editTitleCounter, 5, 20));
+editContentInput.addEventListener('input', () => updateCounter(editContentInput, editContentCounter, 5, 200));
+
+function openEditModal(noticeId){
+    const notice = noticesData.find(n=>n.notice_id==noticeId);
+    if(!notice) return;
+
+    editingNoticeId = noticeId;
+    editTitleInput.value = notice.title;
+    editContentInput.value = notice.content;
+
+    updateCounter(editTitleInput, editTitleCounter,5,20);
+    updateCounter(editContentInput, editContentCounter,5,200);
+
+    document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeModal(){
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function confirmEdit(){
+    const newTitle = editTitleInput.value.trim();
+    const newContent = editContentInput.value.trim();
+
+    if(newTitle.length<5 || newTitle.length>20) return alert("标题字数需在5~20之间！");
+    if(newContent.length<5 || newContent.length>200) return alert("内容字数需在5~200之间！");
+
+    const originalNotice = noticesData.find(n=>n.notice_id===editingNoticeId);
+    if(!originalNotice) return alert("未找到公告数据");
+    if(newTitle===originalNotice.title && newContent===originalNotice.content) return alert("当前未进行任何操作！");
+
+    fetch(`/api/supervisor/notice/edit/${editingNoticeId}`,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title:newTitle,content:newContent})
+    }).then(res=>res.json())
+      .then(res=>{
+        if(res.success){
+            closeModal();
+            loadNotices();
+            alert("公告已修改！\n修改人："+(res.updated_by||'考勤主管')+"\n修改时间："+(res.updated_at||'—'));
+        }else alert("操作失败: "+res.msg);
+      }).catch(err=>{
+        console.error(err);
+        alert("请求失败，请稍后重试");
+      });
+}
+
+// ===== 返回首页 =====
+function goHome(){
+    const iframe = parent.document.getElementById('contentFrame');
+    if(iframe) iframe.src="{{ url_for('supervisor_home') }}";
+
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l=>l.classList.remove("active"));
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if(homeLink) homeLink.classList.add("active");
+
+    if(parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+</script>
+</body>
+</html>

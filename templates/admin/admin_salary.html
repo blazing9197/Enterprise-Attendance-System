@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工资统计</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: transparent;
+      overflow: auto;
+    }
+    .salary-card {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px 25px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .salary-card h2 {
+      color: #2a6f9e;
+      margin-bottom: 20px;
+    }
+
+    /* 🌟 小日历样式修改开始 */
+    .month-picker {
+        text-align: center;
+        margin: 10px 0;
+    }
+    .month-picker label {
+        font-size: 16px;
+        color: #2a6f9e;
+    }
+    .month-picker input[type="month"] {
+        padding: 5px 10px;
+        font-size: 14px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        outline: none;
+        transition: all 0.3s ease;
+    }
+    .month-picker input[type="month"]:focus {
+        border-color: #2a6f9e;
+        box-shadow: 0 0 5px rgba(42, 111, 158, 0.5);
+    }
+    /* 🌟 小日历样式修改结束 */
+
+    .salary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+    .salary-table th, .salary-table td {
+      padding: 8px 10px;
+      text-align: center;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .salary-table th {
+      background: #2a6f9e;
+      color: #fff;
+      font-weight: 600;
+    }
+    .salary-table tr:nth-child(even) {
+      background: #f5f7fa;
+    }
+    .salary-table tr:hover {
+      background: #e3f2fd;
+    }
+    .back-home {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #2a6f9e;
+      color: #fff;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin: 30px auto 0;
+      text-align: center;
+      text-decoration: none;
+    }
+    .back-home:hover {
+      background: #1f557c;
+      transform: translateY(-2px);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="salary-card">
+  <h2>工资统计</h2>
+
+  <!-- 月份选择 -->
+  <div class="month-picker">
+    <label for="monthSelect">选择月份: </label>
+    <input type="month" id="monthSelect" value="{{ selected_month }}" onchange="changeMonth()">
+  </div>
+
+  <table class="salary-table">
+    <thead>
+      <tr>
+        <th>姓名</th>
+        <th>部门</th>
+        <th>出勤率</th>
+        <th>基本工资</th>
+        <th>奖金</th>
+        <th>扣款</th>
+        <th>总工资</th>
+        <th>月份</th>
+        <th>发放日期</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in salary_list %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td>{{ row.department }}</td>
+        <td>{{ row.attendance_rate }}%</td>
+        <td>{{ row.base_salary }}</td>
+        <td>{{ row.bonus }}</td>
+        <td>{{ row.deductions }}</td>
+        <td>{{ row.total_salary }}</td>
+        <td>{{ row.month }}</td>
+        <td>{{ row.pay_date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div style="text-align: center;">
+    <a href="javascript:void(0);" class="back-home" onclick="goHome()">🏠 返回首页</a>
+  </div>
+</div>
+
+<script>
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) {
+        iframe.src = "{{ url_for('admin_home') }}";
+    }
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l => l.classList.remove("active"));
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if (homeLink) homeLink.classList.add("active");
+
+    if (parent.setBackground) {
+        parent.setBackground('employee_home.jpg');
+    }
+}
+
+// 切换月份
+function changeMonth() {
+    const month = document.getElementById('monthSelect').value;
+    window.location.href = "{{ url_for('admin_salary') }}" + "?month=" + month;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>部门经理首页</title>
+<style>
+html, body {
+    height:100%;
+    margin:0;
+    font-family:"Microsoft YaHei";
+    background:transparent;
+    overflow:hidden;
+}
+
+/* 多个弹幕 */
+.top-barrage {
+  position: fixed;
+  top:0; left:0;
+  width:100%;
+  height:50px;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  z-index:1000;
+  background:transparent;
+}
+.barrage-text {
+  white-space: nowrap;
+  display:inline-block;
+  padding-left:100%;
+  animation: barrageMove 15s linear infinite;
+  font-size: 18px;
+  color: #000;
+  margin-right: 50px;
+}
+@keyframes barrageMove {
+  0%{transform:translateX(0);}
+  100%{transform:translateX(-100%);}
+}
+
+/* 卡片容器 */
+.home-cards-container {
+    width: 100%;
+    max-width: 1200px;
+    padding: 80px 0 50px 0;
+    margin: 0 auto;
+    position: relative;
+}
+
+.card-row {
+    display: flex;
+    justify-content: center; /* 居中分布 */
+    gap: 30px;               /* 卡片间距 */
+    margin-bottom: 30px;
+}
+
+.card-row .card {
+    flex: 1 1 calc((100% - (var(--gap) * (var(--cols) - 1))) / var(--cols));
+    max-width: 320px;  /* 最大宽度限制 */
+    height: 180px;     /* 高度统一 */
+}
+
+.card {
+  height:180px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.9), rgba(230,240,255,0.9));
+  border-radius:16px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.15);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:all 0.3s ease;
+  text-align:center;
+  padding:20px;
+}
+.card:hover {
+  transform:translateY(-8px) scale(1.05);
+  box-shadow:0 12px 30px rgba(0,0,0,0.2);
+}
+.card-icon {
+  font-size:48px;
+  margin-bottom:12px;
+}
+.card-title {
+  font-size:20px;
+  font-weight:bold;
+  color:#2a6f9e;
+  margin-bottom:6px;
+}
+.card-desc {
+  font-size:14px;
+  color:#555;
+  line-height:1.4;
+}
+</style>
+</head>
+<body>
+
+<div class="top-barrage">
+  <div class="barrage-text">你好，部门经理~ 在这里，你可以轻松管理工资报表、审批请假、了解员工统计，并发布系统公告。🌟</div>
+</div>
+
+<div class="home-cards-container">
+  <!-- 上排 4 个卡片 -->
+  <div class="card-row row-4" style="--cols:4; --gap:30px;">
+    <div class="card" onclick="goPage('{{ url_for('admin_info') }}')">
+      <div class="card-icon">👤</div>
+      <div class="card-title">部门资料</div>
+      <div class="card-desc">查看个人及员工信息。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('admin_attendance') }}')">
+      <div class="card-icon">🕒</div>
+      <div class="card-title">每日签到/签退</div>
+      <div class="card-desc">快速进行签到或签退操作。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('admin_attendance_list') }}')">
+      <div class="card-icon">📅</div>
+      <div class="card-title">出勤记录查看</div>
+      <div class="card-desc">查看本部门的出勤情况及考勤明细。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('admin_leave_request') }}','employee_leave_request.jpg')">
+      <div class="card-icon">📋</div>
+      <div class="card-title">请假申请</div>
+      <div class="card-desc">提交请假申请，查看审批状态。</div>
+    </div>
+  </div>
+
+  <!-- 下排 4 个卡片（保持不变） -->
+  <div class="card-row row-4" style="--cols:4; --gap:30px;">
+    <div class="card" onclick="goPage('{{ url_for('admin_salary') }}','admin_salary.jpg')">
+      <div class="card-icon">💰</div>
+      <div class="card-title">工资统计</div>
+      <div class="card-desc">查看员工工资信息并生成统计报表。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('admin_leave_approval') }}','admin_leave_approval.jpg')">
+      <div class="card-icon">📋</div>
+      <div class="card-title">请假审批</div>
+      <div class="card-desc">查看员工请假申请并进行审批。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('admin_employee_stats') }}','admin_employee_stats.jpg')">
+      <div class="card-icon">📊</div>
+      <div class="card-title">员工统计报表</div>
+      <div class="card-desc">展示出勤率、请假率及其他统计数据。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('admin_notice') }}')">
+      <div class="card-icon">📢</div>
+      <div class="card-title">系统公告管理</div>
+      <div class="card-desc">发布或删除公告，通知全体员工。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function goPage(route, bgImage){
+    const parentFrame = parent.document.getElementById('contentFrame');
+    if(parentFrame) parentFrame.src = route;
+
+    // 调用父页面函数切换背景
+    if(parent.setBackground && bgImage){
+        parent.setBackground(bgImage);
+    }
+
+    // 切换父页面侧边栏选中状态
+    const links = parent.document.querySelectorAll('.sidebar-menu a');
+    links.forEach(l => l.classList.remove('active'));
+    links.forEach(l => {
+        if(l.getAttribute('href') === route){
+            l.classList.add('active');
+        }
+    });
+}
+</script>
+
+</body>
+</html>

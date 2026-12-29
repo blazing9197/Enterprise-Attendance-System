@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>员工首页</title>
+<style>
+html, body { height:100%; margin:0; font-family:"Microsoft YaHei"; background:transparent; overflow:hidden; }
+
+/* 顶部弹幕（可选） */
+.top-barrage {
+  position: fixed; top:0; left:0; width:100%; height:50px;
+  display:flex; align-items:center; overflow:hidden; z-index:1000; background:transparent;
+}
+.barrage-text {
+  white-space: nowrap;
+  display:inline-block;
+  padding-left:100%;
+  animation: barrageMove 15s linear infinite;
+  font-size: 18px;
+  color: #000;
+  margin-right: 50px;
+}
+@keyframes barrageMove { 0%{transform:translateX(0);} 100%{transform:translateX(-100%);} }
+
+/* 卡片容器 */
+.home-cards-container { width:1200px; padding:80px 0 50px 0; margin:0 auto; position:relative; }
+.card-row { display:flex; justify-content:center; gap:30px; margin-bottom:30px; }
+.card {
+  width:320px; height:180px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.9), rgba(230,240,255,0.9));
+  border-radius:16px; box-shadow:0 6px 20px rgba(0,0,0,0.15);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; transition:all 0.3s ease; text-align:center; padding:20px;
+}
+.card:hover { transform:translateY(-8px) scale(1.05); box-shadow:0 12px 30px rgba(0,0,0,0.2); }
+.card-icon { font-size:48px; margin-bottom:12px; }
+.card-title { font-size:20px; font-weight:bold; color:#2a6f9e; margin-bottom:6px; }
+.card-desc { font-size:14px; color:#555; line-height:1.4; }
+</style>
+</head>
+<body>
+
+<div class="top-barrage">
+  <div class="barrage-text">你好，员工~ 欢迎使用企业考勤管理系统。🌟</div>
+</div>
+
+<div class="home-cards-container">
+  <!-- 上排 2 个卡片 -->
+  <div class="card-row">
+    <div class="card" onclick="goPage('/employee/info')">
+      <div class="card-icon">👤</div>
+      <div class="card-title">个人资料</div>
+      <div class="card-desc">查看和修改个人信息。</div>
+    </div>
+    <div class="card" onclick="goPage('/employee/attendance')">
+      <div class="card-icon">📝</div>
+      <div class="card-title">每日签到/签退</div>
+      <div class="card-desc">快速进行签到或签退操作。</div>
+    </div>
+  </div>
+
+  <!-- 下排 3 个卡片 -->
+  <div class="card-row">
+    <div class="card" onclick="goPage('/employee/attendance_list')">
+      <div class="card-icon">📊</div>
+      <div class="card-title">出勤记录查看</div>
+      <div class="card-desc">查看出勤情况及考勤明细。</div>
+    </div>
+    <div class="card" onclick="goPage('/employee/leave_request','employee_leave_request.jpg')">
+      <div class="card-icon">📋</div>
+      <div class="card-title">请假申请</div>
+      <div class="card-desc">提交请假申请，查看审批状态。</div>
+    </div>
+    <div class="card" onclick="goPage('{{ url_for('employee_notice') }}')">
+      <div class="card-icon">📢</div>
+      <div class="card-title">系统公告查看</div>
+      <div class="card-desc">查看主管和管理员发送的公告。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function goPage(route, bgImage){
+    const parentFrame = parent.document.getElementById('contentFrame');
+    if(parentFrame) parentFrame.src = route;
+
+    // 调用父页面函数切换背景
+    if(parent.setBackground && bgImage){
+        parent.setBackground(bgImage);
+    }
+
+    // 切换父页面侧边栏选中状态
+    const links = parent.document.querySelectorAll('.sidebar-menu a');
+    links.forEach(l => l.classList.remove('active'));
+    links.forEach(l => {
+        if(l.getAttribute('href') === route){
+            l.classList.add('active');
+        }
+    });
+
+    // 隐藏父页面顶部弹幕
+    const topBarrage = parent.document.getElementById('topBarrage');
+    if(topBarrage) topBarrage.style.display = 'none';
+}
+</script>
+
+</body>
+</html>

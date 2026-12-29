@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>请假申请</title>
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: transparent;
+  overflow: auto;
+}
+
+/* 卡片样式 */
+.card {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 40px 30px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.card h3 {
+  margin-bottom: 30px;
+  color: #2a6f9e;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 表单样式 */
+#leaveForm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.form-group {
+  width: 80%;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.form-group label {
+  display: block;
+  font-weight: bold;
+  color: #555;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 12px 15px;
+  font-size: 15px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: #fff;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #2a6f9e;
+  box-shadow: 0 0 0 2px rgba(42, 111, 158, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+  font-family: "Microsoft YaHei", sans-serif;
+}
+
+/* 时间选择器样式 */
+.datetime-input {
+  display: flex;
+  align-items: center;
+}
+
+.datetime-input input {
+  width: 48%;
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 15px;
+  margin-right: 4%;
+}
+
+.submit-btn {
+  padding: 12px 50px;
+  border: none;
+  border-radius: 8px;
+  background: #2a6f9e;
+  color: #fff;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  margin-top: 10px;
+}
+
+.submit-btn:hover {
+  background: #1f557c;
+  transform: translateY(-2px);
+}
+
+/* 请假记录表格 */
+.leave-records {
+  width: 100%;
+  margin-top: 40px;
+}
+
+.leave-records h4 {
+  color: #2a6f9e;
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+
+.records-table-wrapper {
+  max-height: 400px;
+  overflow-y: auto;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.records-table th, .records-table td {
+  padding: 12px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+
+.records-table th:nth-child(4),
+.records-table td:nth-child(4) {
+  max-width: 130px;   /* 理由列 */
+  min-width: 130px;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.records-table th:nth-child(7),
+.records-table td:nth-child(7) {
+  max-width: 130px;   /* 备注列 */
+  min-width: 130px;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.records-table th {
+  background: #2a6f9e;
+  color: white;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.records-table tr:hover {
+  background: #f8f9fa;
+}
+
+.records-table td:nth-child(4),
+.records-table td:nth-child(7) {
+  white-space: normal;
+  word-wrap: break-word;
+  max-width: 200px;
+}
+
+.status-approved {
+  color: #28a745;
+  font-weight: bold;
+  background: #d4edda;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.status-pending {
+  color: #ffc107;
+  font-weight: bold;
+  background: #fff3cd;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.status-rejected {
+  color: #dc3545;
+  font-weight: bold;
+  background: #f8d7da;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+/* 返回首页按钮 */
+.back-home {
+  display: inline-block;
+  padding: 12px 30px;
+  margin-top: 30px;
+  background: #2a6f9e;
+  color: #fff;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: none;
+  border: none;
+  font-size: 16px;
+}
+
+.back-home:hover {
+  background: #1f557c;
+  transform: translateY(-2px);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .card { margin: 20px; padding: 30px 20px; }
+  .form-group { width: 90%; }
+  .records-table { font-size: 14px; }
+  .records-table th, .records-table td { padding: 8px 4px; }
+}
+
+#editModal h3 {
+  color: #2a6f9e;
+  font-size: 24px;
+}
+
+/* 编辑弹窗 */
+#editModal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.4);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  padding: 20px; /* ✅ 避免小屏幕内容贴边 */
+  box-sizing: border-box;
+}
+
+#editModal .modal-content {
+  background: white;
+  border-radius: 12px;
+  max-width: 600px; /* ✅ 弹窗宽度稍大一点，更合理 */
+  width: 100%;       /* ✅ 响应式占满可用空间 */
+  padding: 30px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* 水平居中所有内容 */
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* 表单居中 */
+#editModal form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%; /* ✅ 保证表单内容跟弹窗宽度一致 */
+}
+
+#editModal .form-group {
+  width: 90%; /* ✅ 更宽一些，不会太窄 */
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+#editModal .form-group input,
+#editModal .form-group select,
+#editModal .form-group textarea {
+  width: 100%; /* ✅ 输入框占满父容器宽度 */
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* 编辑弹窗内的时间选择器优化 */
+#editModal .datetime-input {
+  display: flex;
+  justify-content: space-between; /* 两个框分开，左右拉满 */
+  gap: 10px; /* 两个框之间加点间距 */
+  width: 100%;
+}
+
+#editModal .datetime-input input {
+  width: 48%; /* 每个框占一半 */
+  padding: 10px;
+  font-size: 15px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  box-sizing: border-box;
+  margin: 0; /* 去掉原来的 margin-right */
+}
+
+/* 编辑弹窗按钮水平排列 */
+#editModal .form-buttons {
+  display: flex;
+  justify-content: center; /* 水平居中 */
+  gap: 10px;               /* 按钮间距 */
+  margin-top: 20px;        /* 和表单内容间隔 */
+}
+
+/* 🔹 请假记录操作链接样式 */
+.edit-link, .delete-link {
+  color: #2a6f9e;
+  text-decoration: none;
+  font-size: 14px;
+  margin: 0 5px;
+  cursor: pointer;
+}
+.edit-link:hover, .delete-link:hover {
+  text-decoration: underline;
+  color: #1f557c;
+}
+td.actions {
+  white-space: nowrap;
+  width: 100px;
+}
+
+.char-count {
+  text-align: right;
+  font-size: 13px;
+  color: #888;
+  margin-top: 4px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h3>请假申请</h3>
+
+  <form id="leaveForm">
+    <div class="form-group">
+      <label>请假类型</label>
+      <select name="leave_type" required>
+        <option value="">请选择</option>
+        <option value="事假">事假</option>
+        <option value="病假">病假</option>
+        <option value="年假">年假</option>
+        <option value="婚假">婚假</option>
+        <option value="产假">产假</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>开始时间</label>
+      <div class="datetime-input">
+        <input type="date" name="start_date" id="start_date" required>
+        <input type="time" name="start_time" id="start_time" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>结束时间</label>
+      <div class="datetime-input">
+        <input type="date" name="end_date" id="end_date" required>
+        <input type="time" name="end_time" id="end_time" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>请假理由</label>
+      <textarea name="reason" placeholder="请假理由需在10~50个字之间" required></textarea>
+    </div>
+    <button type="submit" class="submit-btn">提交申请</button>
+  </form>
+    <div class="leave-records">
+      <h4>📊 我的请假记录</h4>
+      <div class="records-table-wrapper">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>请假类型</th>
+              <th>开始时间</th>
+              <th>结束时间</th>
+              <th>理由</th>
+              <th>状态</th>
+              <th>审批人</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="leaveRecordsBody">
+            <tr><td colspan="8" class="loading">加载中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="text-align: center; margin-top: 30px;">
+      <button type="button" class="back-home" onclick="goHome()">🏠 返回首页</button>
+    </div>
+  </div>
+</div>
+
+<div id="editModal">
+  <div class="modal-content">
+    <h3>编辑请假申请</h3>
+    <form id="editLeaveForm">
+      <input type="hidden" name="leave_id">
+      <div class="form-group">
+        <label>请假类型</label>
+        <select name="leave_type" required>
+          <option value="事假">事假</option>
+          <option value="病假">病假</option>
+          <option value="年假">年假</option>
+          <option value="婚假">婚假</option>
+          <option value="产假">产假</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>开始时间</label>
+        <div class="datetime-input">
+          <input type="date" name="start_date" required>
+          <input type="time" name="start_time" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>结束时间</label>
+        <div class="datetime-input">
+          <input type="date" name="end_date" required>
+          <input type="time" name="end_time" required>
+        </div>
+      </div>
+      <div class="form-group">
+          <label>请假理由</label>
+          <textarea name="reason" placeholder="请假理由需在10~50个字之间" required></textarea>
+      </div>
+      <div class="form-buttons">
+        <button type="submit" class="submit-btn">保存修改</button>
+        <button type="button" class="submit-btn" style="background:#999;" onclick="closeEditModal()">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// 设置默认时间
+function setDefaultTime(){
+    const now = new Date();
+    const startDate = new Date(now.getTime() + 10*60*1000);
+    const endDate = new Date(startDate.getTime() + 60*60*1000);
+    document.getElementById('start_date').value = startDate.toISOString().split('T')[0];
+    document.getElementById('start_time').value = startDate.toTimeString().slice(0,5);
+    document.getElementById('end_date').value = endDate.toISOString().split('T')[0];
+    document.getElementById('end_time').value = endDate.toTimeString().slice(0,5);
+}
+
+// 打开编辑弹窗
+function openEditModal(leaveId){
+    fetch('/api/admin/leave_records')
+    .then(res=>res.json())
+    .then(data=>{
+        const record = data.leave_records.find(r=>r.leave_id==leaveId);
+        if(record){
+            const form = document.getElementById('editLeaveForm');
+            form.leave_type.value = record.leave_type;
+            form.start_date.value = record.start_datetime.split(' ')[0];
+            form.start_time.value = record.start_datetime.split(' ')[1].slice(0,5);
+            form.end_date.value = record.end_datetime.split(' ')[0];
+            form.end_time.value = record.end_datetime.split(' ')[1].slice(0,5);
+            form.reason.value = record.reason;
+            form.leave_id.value = record.leave_id;
+            document.getElementById('editModal').style.display='flex';
+            bindEditReasonCounter();
+            updateEditCharCount();
+        }
+    });
+}
+
+// 🔹 实时更新字数
+function updateEditCharCount(){
+    const reasonField = document.querySelector('#editLeaveForm textarea[name="reason"]');
+    const counter = reasonField.parentElement.querySelector('.char-count');
+    const len = reasonField.value.trim().length;
+    counter.textContent = `${len}/50`;
+}
+
+// 关闭编辑弹窗
+function closeEditModal(){
+    document.getElementById('editModal').style.display='none';
+}
+
+// 加载请假记录
+async function loadLeaveRecords(){
+    try{
+        const res = await fetch('/api/admin/leave_records');
+        const data = await res.json();
+        const tbody = document.getElementById('leaveRecordsBody');
+        if(data.success && data.leave_records.length>0){
+            tbody.innerHTML='';
+            data.leave_records.forEach(record=>{
+                const tr = document.createElement('tr');
+                let statusClass='', statusText='';
+                let remark = record.reject_reason||'-';
+                switch(record.status){
+                    case '已批准': statusClass='status-approved'; statusText='已批准'; break;
+                    case '待批准': statusClass='status-pending'; statusText='待审批'; break;
+                    case '拒绝': statusClass='status-rejected'; statusText='已拒绝'; break;
+                }
+
+                // 根据状态决定是否显示编辑删除按钮
+                let actions = '';
+                if(record.status === '待批准'){
+                    actions = `
+                        <a href="#" class="action-link edit-link" data-id="${record.leave_id}">编辑</a> |
+                        <a href="#" class="action-link delete-link" data-id="${record.leave_id}">删除</a>
+                    `;
+                } else {
+                    actions = `<span style="color:#999;">不可操作</span>`;
+                }
+
+                tr.innerHTML=`
+                    <td>${record.leave_type}</td>
+                    <td><div>${record.start_datetime.split(' ')[0]}</div><div>${record.start_datetime.split(' ')[1].slice(0,5)}</div></td>
+                    <td><div>${record.end_datetime.split(' ')[0]}</div><div>${record.end_datetime.split(' ')[1].slice(0,5)}</div></td>
+                    <td style="max-width:200px;word-wrap:break-word;">${record.reason}</td>
+                    <td><span class="${statusClass}">${statusText}</span></td>
+                    <td>${record.approver_name||'-'}</td>
+                    <td style="max-width:150px;word-wrap:break-word;">${remark}</td>
+                    <td>${actions}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            tbody.innerHTML='<tr><td colspan="8" class="loading">暂无请假记录</td></tr>';
+        }
+    }catch(err){
+        console.error(err);
+        document.getElementById('leaveRecordsBody').innerHTML='<tr><td colspan="8" class="error">加载失败，请刷新页面重试</td></tr>';
+    }
+}
+
+// 表单提交（经理）
+document.getElementById('leaveForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    const reason = this.reason.value.trim();
+    if(reason.length < 10 || reason.length > 50){
+        alert('❌ 请假理由需在10~50个字之间！');
+        return;
+    }
+    const start_datetime = document.getElementById('start_date').value+'T'+document.getElementById('start_time').value;
+    const end_datetime = document.getElementById('end_date').value+'T'+document.getElementById('end_time').value;
+    if(start_datetime>=end_datetime){ alert('❌ 开始时间不能大于或等于结束时间'); return; }
+    const formData = new FormData(this);
+    formData.set('start_datetime', start_datetime);
+    formData.set('end_datetime', end_datetime);
+    try{
+        const res = await fetch('/admin/leave_request', {method:'POST', body:formData});
+        const data = await res.json();
+        if(data.success){ alert('✅ '+data.message); this.reset(); setDefaultTime(); loadLeaveRecords(); }
+        else{ alert('❌ '+(data.message||'提交失败')); }
+    }catch(err){ console.error(err); alert('❌ 提交失败，请重试'); }
+});
+
+// 编辑表单提交（经理）
+document.getElementById('editLeaveForm').addEventListener('submit', function(e){
+    e.preventDefault();
+
+    const reason = this.reason.value.trim();
+    if(reason.length < 10 || reason.length > 50){
+        alert('❌ 请假理由需在10~50个字之间！');
+        return;
+    }
+
+    const form = this;
+    const leaveId = form.leave_id.value; // 获取隐藏字段的 leave_id
+    const start_datetime = form.start_date.value + ' ' + form.start_time.value + ':00';
+    const end_datetime = form.end_date.value + ' ' + form.end_time.value + ':00';
+
+    if(start_datetime >= end_datetime){
+        alert('❌ 开始时间不能大于或等于结束时间');
+        return;
+    }
+
+    // 构建 JSON 数据
+    const payload = {
+        leave_type: form.leave_type.value,
+        start_date: form.start_date.value,
+        start_time: form.start_time.value,
+        end_date: form.end_date.value,
+        end_time: form.end_time.value,
+        reason: form.reason.value
+    };
+
+    fetch(`/api/admin/edit_leave/${leaveId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success){
+            alert('✅ 修改成功');
+            closeEditModal();
+            loadLeaveRecords();
+        } else {
+            alert('❌ ' + (data.message || '修改失败'));
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        alert('❌ 修改失败，请重试');
+    });
+});
+
+// 事件委托 - 编辑 & 删除
+document.getElementById('leaveRecordsBody').addEventListener('click', async function(e){
+    const target = e.target;
+    if(target.classList.contains('edit-link')){
+        e.preventDefault();
+        openEditModal(target.dataset.id);
+    } else if(target.classList.contains('delete-link')){
+        e.preventDefault();
+        if(confirm('确定要删除这条请假记录吗？')){
+            try{
+                const leaveId = target.dataset.id;
+                const res = await fetch(`/api/admin/delete_leave/${leaveId}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await res.json();
+                if(data.success){
+                    alert('✅ 删除成功');
+                    loadLeaveRecords();
+                } else {
+                    alert('❌ 删除失败：' + (data.message || '请重试'));
+                }
+            } catch(err) {
+                console.error(err);
+                alert('❌ 删除失败，请重试');
+            }
+        }
+    }
+});
+
+// 实时统计请假理由字数
+function addCharCountListener(textarea) {
+  const counter = document.createElement('div');
+  counter.className = 'char-count';
+  counter.textContent = '0 / 50';
+  textarea.parentNode.appendChild(counter);
+
+  textarea.addEventListener('input', () => {
+    const len = textarea.value.trim().length;
+    counter.textContent = `${len} / 50`;
+
+    // 超出范围变红提醒
+    if (len < 10 || len > 50) {
+      counter.style.color = '#dc3545';
+    } else {
+      counter.style.color = '#28a745';
+    }
+  });
+}
+
+// 主申请表的请假理由统计
+const mainReason = document.querySelector('#leaveForm textarea[name="reason"]');
+if (mainReason) addCharCountListener(mainReason);
+
+// 编辑弹窗的请假理由统计（弹窗打开时动态绑定）
+function bindEditReasonCounter() {
+  const editReason = document.querySelector('#editLeaveForm textarea[name="reason"]');
+  const oldCounter = editReason.parentNode.querySelector('.char-count');
+  if (!oldCounter) addCharCountListener(editReason);
+}
+document.getElementById('editModal').addEventListener('click', (e)=>{
+  if(e.target.id === 'editModal') closeEditModal();
+});
+
+
+// 返回首页
+function goHome() {
+  const iframe = parent.document.getElementById('contentFrame');
+  if (iframe) iframe.src = "{{ url_for('admin_home') }}";
+  const links = parent.document.querySelectorAll(".sidebar-menu a");
+  links.forEach(l => l.classList.remove("active"));
+  const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+  if (homeLink) homeLink.classList.add("active");
+  if (parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+
+// 初始化
+setDefaultTime();
+loadLeaveRecords();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,185 @@
+/* ====== 通用配色 ====== */
+:root {
+  --primary: #2a6f9e;
+  --primary-dark: #1f5577;
+  --accent: #2f9e8f;
+  --bg: #f5f7fa;
+  --text: #333;
+  --muted: #777;
+  --card-bg: #fff;
+}
+
+/* ====== 全局 ====== */
+body {
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+  background: var(--bg);
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+}
+
+/* ====== 顶部导航 ====== */
+nav {
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff;
+  padding: 14px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+}
+nav h1 { font-size: 20px; font-weight: bold; }
+nav a { color: #fff; text-decoration: none; margin-left: 25px; font-size: 15px; transition: opacity 0.2s; }
+nav a:hover { opacity: 0.85; }
+
+/* ====== 页面容器 ====== */
+.container {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 30px;
+  background: var(--card-bg);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  animation: fadeIn 0.6s ease-in-out;
+}
+
+/* ====== 标题 ====== */
+h2 {
+  color: var(--primary);
+  border-left: 5px solid var(--primary);
+  padding-left: 10px;
+  margin-bottom: 25px;
+}
+
+/* ====== 表单样式 ====== */
+form {
+  display: grid;
+  gap: 15px;
+  max-width: 600px;
+}
+label {
+  font-weight: bold;
+  color: var(--muted);
+}
+input, select {
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input:focus, select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 4px rgba(25,118,210,0.3);
+  outline: none;
+}
+
+/* ====== 按钮 ====== */
+button, .btn {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+button:hover, .btn:hover {
+  background: var(--primary-dark);
+}
+button:active, .btn:active {
+  transform: scale(0.98);
+}
+
+/* ====== 表格 ====== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+th, td {
+  text-align: center;
+  padding: 12px;
+  font-size: 14px;
+}
+th {
+  background: var(--primary);
+  color: #fff;
+}
+tr:nth-child(even) {
+  background: #f0f4f8;
+}
+tr:hover {
+  background: #e3f2fd;
+}
+
+/* ====== 卡片展示 ====== */
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+  margin-bottom: 25px;
+  transition: transform 0.2s;
+}
+.card:hover {
+  transform: translateY(-3px);
+}
+
+/* ====== 登录页 ====== */
+.login-body {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+}
+.login-card {
+  width: 400px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px 35px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+  text-align: center;
+  animation: fadeIn 0.6s ease-in-out;
+}
+.login-card h2 {
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.subtitle {
+  color: #999;
+  margin-bottom: 25px;
+}
+
+/* ====== 动画 ====== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ====== 提示文本 ====== */
+.tip {
+  color: #555;
+  font-size: 14px;
+  margin-top: 10px;
+}
+.tip a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.tip a:hover {
+  text-decoration: underline;
+}
+/* 字幕样式 */
+.subtitle {
+  width: 100%;
+  text-align: center;
+  font-size: 16px;
+  color: #555;
+  margin-bottom: 20px;
+  font-weight: 500;
+}

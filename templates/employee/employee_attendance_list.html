@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的出勤记录</title>
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: transparent;
+  overflow: auto;
+}
+.card {
+  max-width: 950px;
+  margin: 20px auto;
+  padding: 30px 25px;
+  background: rgba(255,255,255,0.85);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+.card h3 {
+  color:#2a6f9e;
+  font-size:22px;
+  margin-bottom:15px;
+  text-align:center;
+}
+.back-home{
+  display:inline-block;
+  padding:10px 20px;
+  background:#2a6f9e;
+  color:#fff;
+  border-radius:6px;
+  text-decoration:none;
+  font-weight:bold;
+  margin:20px auto 0;
+  cursor:pointer;
+  transition:all .3s;
+  display: block;
+  text-align: center;
+}
+.back-home:hover{
+  background:#1f557c;
+  transform:translateY(-2px);
+}
+#dateSelectorBtn{
+  padding:8px 15px;
+  background:#2a6f9e;
+  color:#fff;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+  margin-bottom:15px;
+}
+#calendarContainer {
+  display:none;
+  margin-bottom:15px;
+}
+.attendance-table {
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+}
+.attendance-table th, .attendance-table td {
+  padding:10px;
+  border-bottom:1px solid #ddd;
+  text-align:center;
+}
+.attendance-table th {
+  background:#2a6f9e;
+  color:#fff;
+}
+.late{color:#e74c3c;font-weight:bold;}
+.normal{color:#2ecc71;font-weight:bold;}
+.early{color:#f39c12;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h3>📅 我的出勤记录</h3>
+
+  <button id="dateSelectorBtn">📅 选择日期</button>
+  <div id="calendarContainer">
+    <input type="date" id="attendanceDate">
+  </div>
+
+  <div id="attendanceListContainer"></div>
+
+  <button class="back-home" onclick="goHome()">🏠 返回首页</button>
+</div>
+
+<script>
+const btn = document.getElementById('dateSelectorBtn');
+const calendarContainer = document.getElementById('calendarContainer');
+const attendanceDateInput = document.getElementById('attendanceDate');
+const attendanceListContainer = document.getElementById('attendanceListContainer');
+
+btn.addEventListener('click', ()=>{
+  calendarContainer.style.display = calendarContainer.style.display==='none'?'block':'none';
+});
+
+// 默认选今天
+attendanceDateInput.valueAsDate = new Date();
+loadAttendance(attendanceDateInput.value);
+
+// 选择日期后加载数据
+attendanceDateInput.addEventListener('change', ()=>{
+  loadAttendance(attendanceDateInput.value);
+});
+
+function loadAttendance(date){
+  attendanceListContainer.innerHTML = '加载中...';
+  fetch(`/api/employee/attendance-list?date=${date}`)
+    .then(res=>res.json())
+    .then(data=>{
+      if(!data || data.length===0){
+        attendanceListContainer.innerHTML = '<div style="text-align:center;color:#888;">当天无出勤记录</div>';
+        return;
+      }
+
+      let html = `<table class="attendance-table">
+        <tr>
+          <th>姓名</th><th>签到时间</th><th>签退时间</th><th>状态</th>
+        </tr>`;
+      data.forEach(row=>{
+        html += `<tr>
+          <td>${row.username}</td>
+          <td>${row.check_in||'-'}</td>
+          <td>${row.check_out||'-'}</td>
+          <td class="${row.status==='正常'?'normal':row.status==='迟到'?'late':row.status==='早退'?'early':''}">${row.status}</td>
+        </tr>`;
+      });
+      html += '</table>';
+      attendanceListContainer.innerHTML = html;
+    });
+}
+
+function goHome(){
+  const iframe = parent.document.getElementById('contentFrame');
+  if(iframe) iframe.src="{{ url_for('employee_home') }}";
+  if(parent.setBackground) parent.setBackground('employee_home.jpg');
+  const menuLinks = parent.document.querySelectorAll('.sidebar-menu a');
+  menuLinks.forEach(link => link.classList.remove('active'));
+  const homeLink = parent.document.querySelector('.sidebar-menu a[data-bg="employee_home.jpg"]');
+  if(homeLink) homeLink.classList.add('active');
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>忘记密码</title>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<style>
+body {
+  font-family: "Microsoft YaHei";
+  background: #f0f2f5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+.card {
+  background: #fff;
+  padding: 30px 40px;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  width: 350px;
+  text-align: center;
+}
+h2 { color: #333; margin-bottom: 20px; }
+input {
+  width: 100%; padding: 10px; margin: 8px 0;
+  border-radius: 8px; border: 1px solid #ccc; font-size: 14px;
+}
+button {
+  padding: 10px 15px;
+  border: none; border-radius: 8px;
+  background-color: #409EFF; color: white;
+  cursor: pointer;
+}
+button:disabled { background-color: #a0cfff; cursor: default; }
+#display_code { color: #409EFF; font-weight: bold; margin-top: 5px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>忘记密码</h2>
+  <input type="text" id="phone" placeholder="手机号" required><br>
+  <div style="display:flex; align-items:center;">
+      <input type="text" id="code" placeholder="验证码" required style="flex:1;">
+      <button id="send_code">发送验证码</button>
+  </div>
+  <div id="display_code"></div>
+  <input type="password" id="pwd1" placeholder="新密码" required>
+  <input type="password" id="pwd2" placeholder="确认新密码" required>
+  <button type="button" id="reset_btn">修改密码</button>
+
+</div>
+
+<script>
+// 倒计时
+function startCountdown(button, seconds){
+  button.prop('disabled', true);
+  let originalText = button.text();
+  let countdown = seconds;
+  let interval = setInterval(function(){
+      button.text(`等待 ${countdown}s`);
+      countdown--;
+      if(countdown < 0){
+          clearInterval(interval);
+          button.prop('disabled', false).text(originalText);
+      }
+  }, 1000);
+}
+
+// 发送验证码
+$('#send_code').click(function(){
+  let phone = $('#phone').val();
+  if(!phone){ alert('请输入手机号'); return; }
+  $.post('/send_sms_code', {phone: phone}, function(data){
+      $('#display_code').text(data.msg).css("color", data.success ? "#409EFF" : "red");
+      if(data.success){ startCountdown($('#send_code'), 60); }
+  });
+});
+
+// 修改密码
+$('#reset_btn').click(function(){
+  let phone = $('#phone').val();
+  let code = $('#code').val();
+  let pwd1 = $('#pwd1').val();
+  let pwd2 = $('#pwd2').val();
+
+  if(!phone || !code || !pwd1 || !pwd2){
+      alert("请填写完整信息");
+      return;
+  }
+  if(pwd1 !== pwd2){
+      alert("两次密码不一致");
+      return;
+  }
+
+  $.post('/reset_password', {phone: phone, code: code, password: pwd1}, function(data){
+      alert(data.msg);
+      if(data.success){
+          window.location.href = "/login"; // 🔹修改成功后跳转登录页
+      }
+  });
+});
+</script>
+</body>
+</html>

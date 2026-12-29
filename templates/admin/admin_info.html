@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>部门资料</title>
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: transparent;
+  overflow: auto;
+}
+
+/* 卡片样式 */
+.card {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 40px 25px;
+  background: rgba(255,255,255,0.85);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card h3 {
+  margin-bottom: 15px;
+  color: #2a6f9e;
+  font-size: 22px;
+  text-align: center;
+}
+
+.card ul {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  width: 100%;
+  text-align: left;
+}
+
+.card ul li {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.back-home {
+  display: inline-block;
+  padding: 10px 20px;
+  background: #2a6f9e;
+  color: #fff;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  margin-top: 30px;
+}
+.back-home:hover {
+  background:#1f557c;
+  transform: translateY(-2px);
+}
+
+/* ===================== */
+/* 修改表单优化样式 */
+.edit-form li {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.edit-form label {
+  width: 100px;
+  text-align: right;
+  margin-right: 15px;
+  font-weight: 500;
+}
+
+.edit-form input,
+.edit-form select {
+  width: 280px;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: normal;
+  vertical-align: middle;
+  box-sizing: border-box;
+  transition: all 0.2s;
+  font-family: inherit;
+  font-weight: normal;
+  color: inherit;
+}
+
+.edit-form input:focus,
+.edit-form select:focus {
+  border-color: #2a6f9e;
+  box-shadow: 0 0 5px rgba(42,111,158,0.3);
+  outline: none;
+}
+
+.edit-form-actions {
+  text-align: center;
+  margin-top: 15px;
+}
+
+.edit-form-actions a {
+  margin: 0 10px;
+  font-size: 14px;
+  text-decoration: underline;
+  color: #2a6f9e;
+  cursor: pointer;
+}
+
+.edit-form-actions a:hover {
+  color: #1f557c;
+}
+
+/* 员工表格 */
+.employee-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.employee-table th, .employee-table td {
+  border: 1px solid #ddd;
+  padding: 12px 10px;
+  text-align: left;
+}
+
+.employee-table th {
+  background-color: #2a6f9e;
+  color: white;
+  font-weight: normal;
+}
+
+.employee-table tr:nth-child(even) {
+  background-color: #f9f9f9;
+}
+</style>
+</head>
+<body>
+
+<div class="card" style="position: relative;">
+  <h3>部门经理资料</h3>
+
+  <a href="javascript:void(0);" onclick="showEditForm()"
+     style="position:absolute; top:15px; right:15px; font-size:14px; text-decoration:underline; color:#2a6f9e; cursor:pointer;">
+    ✏️ 修改资料
+  </a>
+
+  <ul id="infoList">
+    <li><strong>姓名：</strong> <span id="username">{{ manager.username }}</span></li>
+    <li><strong>部门：</strong> <span>{{ manager.department_name if manager.department_name else '未分配' }}</span></li>
+    <li><strong>职位：</strong> <span>部门经理</span></li>
+    <li><strong>性别：</strong> <span id="gender">{{ manager.gender }}</span></li>
+    <li><strong>邮箱：</strong> <span id="email">{{ manager.email }}</span></li>
+    <li><strong>电话：</strong> <span id="phone">{{ manager.phone }}</span></li>
+    <li><strong>创建时间：</strong> <span>{{ manager.created_time.strftime('%Y-%m-%d %H:%M:%S') }}</span></li>
+  </ul>
+
+  <h3 style="margin-top: 30px;">本部门员工</h3>
+  {% if employees %}
+  <table class="employee-table">
+    <thead>
+      <tr>
+        <th>姓名</th>
+        <th>职位</th>
+        <th>性别</th>
+        <th>邮箱</th>
+        <th>电话</th>
+        <th>创建时间</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for emp in employees %}
+      <tr>
+        <td>{{ emp.username }}</td>
+        <td>{% if emp.role=='employee' %}员工{% else %}{{ emp.role }}{% endif %}</td>
+        <td>{{ emp.gender }}</td>
+        <td>{{ emp.email }}</td>
+        <td>{{ emp.phone }}</td>
+        <td>{{ emp.created_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center; color:#666; margin-top:15px;">暂无员工资料</p>
+  {% endif %}
+
+  <div style="margin-top: 20px;">
+    <button type="button" class="back-home" onclick="goHome()">🏠 返回首页</button>
+  </div>
+</div>
+
+<script>
+function showEditForm() {
+  // 隐藏员工标题和表格/暂无员工消息
+  const employeeTitle = document.querySelector('h3:nth-of-type(2)');
+  if (employeeTitle) employeeTitle.style.display = 'none';
+
+  const employeeTable = document.querySelector('.employee-table');
+  if (employeeTable) employeeTable.style.display = 'none';
+
+  const noEmployeeMsg = document.querySelector('.employee-table ~ p');
+  if (noEmployeeMsg) noEmployeeMsg.style.display = 'none';
+
+  const username = document.getElementById('username').textContent;
+  const gender = document.getElementById('gender').textContent;
+  const email = document.getElementById('email').textContent;
+  const phone = document.getElementById('phone').textContent;
+
+  const formHtml = `
+    <ul class="edit-form">
+      <li>
+        <label>姓名：</label>
+        <input type="text" name="username" value="${username}" required>
+      </li>
+      <li>
+        <label>性别：</label>
+        <select name="gender" required>
+          <option value="男" ${gender==='男' ? 'selected' : ''}>男</option>
+          <option value="女" ${gender==='女' ? 'selected' : ''}>女</option>
+        </select>
+      </li>
+      <li>
+        <label>邮箱：</label>
+        <input type="email" name="email" value="${email}" required>
+      </li>
+      <li>
+        <label>电话：</label>
+        <input type="text" name="phone" value="${phone}" required>
+      </li>
+    </ul>
+    <div class="edit-form-actions">
+      <a href="javascript:void(0);" onclick="submitEditForm()">💾 保存修改</a>
+      <a href="javascript:void(0);" onclick="cancelEdit()">❌ 取消</a>
+    </div>
+  `;
+  document.getElementById('infoList').innerHTML = formHtml;
+}
+async function submitEditForm() {
+  // 获取表单数据
+  const username = document.querySelector('input[name="username"]').value.trim();
+  const gender = document.querySelector('select[name="gender"]').value;
+  const email = document.querySelector('input[name="email"]').value.trim();
+  const phone = document.querySelector('input[name="phone"]').value.trim();
+
+  // 非空校验
+  if (!username || !gender || !email || !phone) {
+    alert('所有字段不能为空！');
+    return;
+  }
+
+  // ✅ 电话号码格式校验
+  const phonePattern = /^1[3-9]\d{9}$/;
+  if (!phonePattern.test(phone)) {
+    alert('电话号码格式不正确，1开头，第二位3-9，总11位数字（如 13×××××××××）');
+    return;
+  }
+
+  // ✅ 邮箱格式校验
+  const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  if (!emailPattern.test(email)) {
+    alert('邮箱格式不正确，请输入有效的邮箱地址');
+    return;
+  }
+
+  // 创建 FormData
+  const formData = new FormData();
+  formData.append('username', username);
+  formData.append('gender', gender);
+  formData.append('email', email);
+  formData.append('phone', phone);
+
+  // ✅ 使用后端传过来的 URL
+  const updateUrl = "{{ update_url }}";
+  const res = await fetch(updateUrl, { method: "POST", body: formData });
+  const result = await res.json();
+
+  if(result.success){
+    alert('修改成功！');
+    location.reload();
+  } else {
+    alert('修改失败：' + result.message);
+  }
+}
+function cancelEdit() {
+  // 恢复员工区域显示
+  const employeeTitle = document.querySelector('h3:nth-of-type(2)');
+  if (employeeTitle) employeeTitle.style.display = '';
+  const employeeTable = document.querySelector('.employee-table');
+  if (employeeTable) employeeTable.style.display = '';
+  const noEmployeeMsg = document.querySelector('.employee-table ~ p');
+  if (noEmployeeMsg) noEmployeeMsg.style.display = '';
+
+  location.reload();
+}
+
+function goHome() {
+  const iframe = parent.document.getElementById('contentFrame');
+  if (iframe) iframe.src = "{{ url_for('admin_home') }}";
+  const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+  menuLinks.forEach(l => l.classList.remove("active"));
+  const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+  if(homeLink) homeLink.classList.add("active");
+  if(parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+</script>
+
+</body>
+</html>

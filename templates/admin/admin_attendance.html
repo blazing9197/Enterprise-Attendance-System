@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>部门经理每日考勤</title>
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: transparent;
+  overflow: auto;
+}
+.card {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 40px 25px;
+  background: rgba(255,255,255,0.85);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.card h3 {
+  margin-bottom: 15px;
+  color: #2a6f9e;
+  font-size: 22px;
+  text-align: center;
+}
+.card p {
+  margin-bottom: 20px;
+  font-size: 16px;
+  color: #555;
+}
+.card .btn {
+  padding:10px 20px;
+  border:none;
+  border-radius:6px;
+  background:#2a6f9e;
+  color:#fff;
+  cursor:pointer;
+  font-weight:bold;
+  margin:5px;
+  transition: all 0.3s ease;
+}
+.card .btn:hover {
+  background:#1f557c;
+  transform:translateY(-2px);
+}
+.back-home {
+  display:inline-block;
+  padding:10px 20px;
+  background:#2a6f9e;
+  color:#fff;
+  border-radius:6px;
+  text-decoration:none;
+  font-weight:bold;
+  transition: all 0.3s ease;
+  cursor:pointer;
+  margin-top:30px;
+}
+.back-home:hover {
+  background:#1f557c;
+  transform:translateY(-2px);
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h3>部门经理每日考勤</h3>
+  <p id="currentDate">日期：</p>
+  <p id="currentTime">当前时间：</p>
+
+  <button class="btn" onclick="checkIn()">签到</button>
+  <button class="btn" onclick="checkOut()">签退</button>
+
+  <button type="button" class="back-home" onclick="goHome()">🏠 返回首页</button>
+</div>
+
+<script>
+// 实时显示日期和时间
+function updateTime() {
+  const now = new Date();
+  document.getElementById("currentDate").textContent = "日期：" + now.toLocaleDateString('zh-CN');
+  document.getElementById("currentTime").textContent = "当前时间：" + now.toLocaleTimeString('zh-CN');
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// ✅ 部门经理签到
+function checkIn() {
+  fetch('/api/admin/check-in', { method: 'POST' })
+    .then(res => res.json())
+    .then(data => alert(data.message))  // 后端返回周末或节假日消息
+    .catch(() => alert("签到请求失败，请稍后重试"));
+}
+
+// ✅ 部门经理签退
+function checkOut() {
+  fetch('/api/admin/check-out', { method: 'POST' })
+    .then(res => res.json())
+    .then(data => alert(data.message))  // 后端返回周末或节假日消息
+    .catch(() => alert("签退请求失败，请稍后重试"));
+}
+function goHome() {
+  const iframe = parent.document.getElementById('contentFrame');
+  if (iframe) iframe.src = "{{ url_for('admin_home') }}";
+  const menuLinks = parent.document.querySelectorAll('.sidebar-menu a');
+  menuLinks.forEach(link => link.classList.remove('active'));
+  const homeLink = parent.document.querySelector('.sidebar-menu a[data-bg="employee_home.jpg"]');
+  if (homeLink) homeLink.classList.add('active');
+  if (parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+</script>
+
+</body>
+</html>

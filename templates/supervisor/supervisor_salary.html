@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工资统计</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: transparent;
+      overflow: auto;
+    }
+    .salary-card {
+      max-width: 950px;
+      margin: 40px auto;
+      padding: 20px 25px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      text-align: center;
+      min-height: 600px;
+      transition: all 0.3s ease;
+    }
+    .salary-card h2 { color: #2a6f9e; margin-bottom: 20px; }
+    .month-picker { text-align: center; margin: 10px 0; }
+    .month-picker label { font-size: 16px; color: #2a6f9e; margin-right: 6px; }
+    .month-picker input[type="month"] {
+      padding: 5px 10px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+    .month-picker input[type="month"]:focus {
+      border-color: #2a6f9e;
+      box-shadow: 0 0 5px rgba(42, 111, 158, 0.5);
+    }
+
+    /* 查询卡片样式 */
+    .query-card {
+      background: rgba(42,111,158,0.05);
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    .query-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .query-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 140px;
+    }
+    .query-item label {
+      margin-bottom: 4px;
+      font-size: 14px;
+      color: #2a6f9e;
+    }
+    .query-item input, .query-item select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    /* 范围输入框特殊样式 */
+    #range-container input {
+      width: 90px;
+    }
+    #range-container {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 按钮行 */
+    .button-row {
+      margin-top: 15px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .button-row button {
+      padding: 8px 30px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+    }
+    #queryBtn { background: #2a6f9e; color: #fff; }
+    #resetBtn { background: #f0f0f0; color: #333; }
+    #exportBtn { background: #4CAF50; color: #fff; }
+
+    /* 表格样式 */
+    .salary-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+    .salary-table th, .salary-table td { padding: 8px 10px; text-align: center; border-bottom: 1px solid #e0e0e0; }
+    .salary-table th { background: #2a6f9e; color: #fff; font-weight: 600; }
+    .salary-table tbody { transition: opacity 0.3s ease; }
+
+    /* 返回首页 */
+    .back-home {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #2a6f9e;
+      color: #fff;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin: 30px auto 0;
+      text-align: center;
+      text-decoration: none;
+    }
+    .back-home:hover { background: #1f557c; transform: translateY(-2px); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<div class="salary-card">
+  <h2>工资统计</h2>
+
+  <form id="salaryForm">
+    <!-- 月份选择 -->
+    <div class="month-picker">
+      <label for="monthSelect">选择月份: </label>
+      <input type="month" id="monthSelect" name="month" value="{{ selected_month }}">
+    </div>
+
+    <!-- 查询条件卡片 -->
+    <div class="query-card">
+      <div class="query-row">
+        <div class="query-item">
+          <label>查询模式</label>
+          <select name="mode" id="mode-select">
+            <option value="">-- 请选择 --</option>
+            <option value="exact" {{ 'selected' if mode == 'exact' }}>精准查询</option>
+            <option value="fuzzy" {{ 'selected' if mode == 'fuzzy' }}>模糊查询</option>
+            <option value="range" {{ 'selected' if mode == 'range' }}>范围查询</option>
+          </select>
+        </div>
+
+        <div class="query-item">
+          <label>字段</label>
+          <select name="field" id="field-select">
+            <option value="">-- 请选择 --</option>
+            <option value="name" {{ 'selected' if field == 'name' }}>姓名</option>
+            <option value="department" {{ 'selected' if field == 'department' }}>部门</option>
+            <option value="role" {{ 'selected' if field == 'role' }}>角色</option>
+            <option value="attendance_rate" {{ 'selected' if field == 'attendance_rate' }}>出勤率</option>
+          </select>
+        </div>
+
+        <div class="query-item" id="value-container">
+          <label>查询值</label>
+          <input type="text" name="value" placeholder="请输入查询值" value="{{ value }}">
+        </div>
+
+        <div class="query-item" id="range-container">
+          <label>最低 / 最高</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" name="low" placeholder="最低" value="{{ low }}">
+            <input type="text" name="high" placeholder="最高" value="{{ high }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="queryBtn">查询</button>
+        <button id="resetBtn" type="button">重置</button>
+        <button id="exportBtn" type="button">导出工资 CSV</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- 工资表格 -->
+  <table class="salary-table">
+    <thead>
+      <tr>
+        <th>部门</th><th>姓名</th><th>角色</th><th>出勤率</th>
+        <th>基本工资</th><th>奖金</th><th>扣款</th><th>总工资</th>
+        <th>月份</th><th>发放日期</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if salary_by_department %}
+        {% for department, employees in salary_by_department.items() %}
+          {% set row_count = employees|length %}
+          {% for emp in employees %}
+            <tr>
+              {% if loop.first %}<td rowspan="{{ row_count }}">{{ department }}</td>{% endif %}
+              <td>{{ emp.name }}</td>
+              <td>{% if emp.role == 'admin' %}部门经理{% else %}员工{% endif %}</td>
+              <td>{{ emp.attendance_rate }}%</td>
+              <td>{{ emp.base_salary }}</td>
+              <td>{{ emp.bonus }}</td>
+              <td>{{ emp.deductions }}</td>
+              <td>{{ emp.total_salary }}</td>
+              <td>{{ emp.month }}</td>
+              <td>{{ emp.pay_date }}</td>
+            </tr>
+          {% endfor %}
+          <tr><td colspan="10"><hr></td></tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="10" style="color:#888; padding:20px; font-size:15px;">
+            暂无满足条件的工资记录
+          </td>
+        </tr>
+      {% endif %}
+    </tbody>
+
+  </table>
+
+  <div style="text-align:center; margin-top:20px;">
+    <a href="javascript:void(0);" class="back-home" onclick="goHome()">🏠 返回首页</a>
+  </div>
+</div>
+
+<script>
+function goHome(){
+    const iframe = parent.document.getElementById('contentFrame');
+    if(iframe) iframe.src = "{{ url_for('supervisor_home') }}";
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l=>l.classList.remove("active"));
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if(homeLink) homeLink.classList.add("active");
+    if(parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+
+// 控制字段显示
+document.addEventListener('DOMContentLoaded', ()=>{
+  const modeSelect = document.getElementById('mode-select');
+  const fieldSelect = document.getElementById('field-select');
+  const rangeContainer = document.getElementById('range-container');
+  const valueContainer = document.getElementById('value-container');
+
+  const fieldSupport = {
+    "name": ["exact", "fuzzy"],
+    "department": ["exact", "fuzzy"],
+    "role": ["exact"],
+    "attendance_rate": ["range"]
+  };
+
+  function updateFieldOptions(){
+    const mode = modeSelect.value;
+    for(let option of fieldSelect.options){
+      const field = option.value;
+      if(!field) continue;
+      if(!mode || fieldSupport[field]?.includes(mode)){
+        option.disabled=false; option.style.color=""; option.title="";
+      } else {
+        option.disabled=true; option.style.color="#aaa";
+        option.title=`字段【${option.textContent}】不支持当前查询模式`;
+      }
+    }
+    if(fieldSelect.selectedOptions.length && fieldSelect.selectedOptions[0].disabled){
+      fieldSelect.value="";
+    }
+  }
+
+  function updateInputDisplay(){
+    const mode = modeSelect.value;
+    if(mode==='range'){
+      rangeContainer.style.display='flex';
+      valueContainer.style.display='none';
+    } else { // 精准/模糊/未选择
+      rangeContainer.style.display='none';
+      valueContainer.style.display='flex';
+    }
+  }
+
+  // 初始显示为查询值输入框
+  rangeContainer.style.display='none';
+  valueContainer.style.display='flex';
+
+  modeSelect.addEventListener('change', ()=>{
+    updateFieldOptions();
+    updateInputDisplay();
+  });
+
+  updateFieldOptions();
+  updateInputDisplay();
+});
+
+// AJAX 查询
+function updateTable(){
+  const form = document.getElementById('salaryForm');
+  const params = new URLSearchParams(new FormData(form));
+  fetch("{{ url_for('supervisor_salary') }}?"+params.toString())
+    .then(resp=>resp.text())
+    .then(html=>{
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html,'text/html');
+      const newTbody = doc.querySelector('.salary-table tbody');
+      const oldTbody = document.querySelector('.salary-table tbody');
+      oldTbody.style.opacity = 0;
+      setTimeout(()=>{ oldTbody.replaceWith(newTbody); newTbody.style.opacity=1; }, 100);
+    });
+}
+
+// 查询按钮
+document.getElementById('queryBtn').addEventListener('click', e=>{
+  e.preventDefault(); updateTable();
+});
+
+// 重置按钮
+document.getElementById('resetBtn').addEventListener('click', e=>{
+  const form = document.getElementById('salaryForm');
+  form.reset();
+  // 重置后显示查询值输入框
+  document.getElementById('range-container').style.display='none';
+  document.getElementById('value-container').style.display='flex';
+  updateTable();
+});
+
+// 月份选择
+document.getElementById('monthSelect').addEventListener('change', updateTable);
+
+// 导出按钮
+document.getElementById('exportBtn').addEventListener('click', e=>{
+  e.preventDefault();
+  const form = document.getElementById('salaryForm');
+  const params = new URLSearchParams(new FormData(form));
+  if(confirm("确定要导出当前工资信息？")){
+    window.open("{{ url_for('export_salary') }}?"+params.toString(), '_blank');
+  }
+});
+</script>
+
+</body>
+</html>

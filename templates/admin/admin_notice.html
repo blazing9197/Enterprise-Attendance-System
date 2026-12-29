@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>系统公告管理</title>
+<style>
+body {
+    margin: 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    background: transparent;
+    overflow: auto;
+}
+.card {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 40px 25px;
+    background: rgba(255,255,255,0.88);
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.card h2 {
+    margin-bottom: 20px;
+    color: #2a6f9e;
+    font-size: 26px;
+    text-align: center;
+}
+.card input, .card textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+.card textarea {
+    height: 100px;
+    resize: none;
+}
+.card button.publish-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #2a6f9e;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    margin-bottom: 20px;
+}
+.card button.publish-btn:hover {
+    background: #1f557c;
+    transform: translateY(-2px);
+}
+.notice-list {
+    width: 100%;
+}
+.notice-item {
+    background: #f0f4ff;
+    padding: 15px;
+    border-left: 4px solid #2a6f9e;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    position: relative;
+    transition: all 0.3s ease;
+}
+.notice-item:hover {
+    background: #e6efff;
+}
+.notice-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+.notice-title-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.arrow {
+    font-size: 14px;
+    color: #2a6f9e;
+    transition: transform 0.3s ease;
+}
+.notice-item.expanded .arrow {
+    transform: rotate(90deg);
+}
+.notice-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, opacity 0.4s ease;
+    opacity: 0;
+    margin-bottom: 8px;
+    color: #333;
+}
+.notice-item.expanded .notice-content {
+    max-height: 500px;
+    opacity: 1;
+}
+.delete-btn, .edit-btn {
+    border: none;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+.edit-btn {
+    background: #f39c12;
+    margin-left: 5px;
+}
+.delete-btn {
+    background: #e74c3c;
+    margin-left: 5px;
+}
+.back-home {
+    display: inline-block;
+    padding: 10px 20px;
+    background: #2a6f9e;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    margin-top: 30px;
+}
+.back-home:hover {
+    background: #1f557c;
+    transform: translateY(-2px);
+}
+
+/* ======= 弹窗 ======= */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+.modal-content {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    width: 520px;
+    max-width: 95%;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+}
+.modal-content h3 {
+    margin-top: 0;
+    color: #2a6f9e;
+    text-align: center;
+}
+.modal-content input, .modal-content textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+.modal-content textarea {
+    height: 160px;
+    resize: none;
+}
+.modal-buttons {
+    text-align: right;
+    margin-top: 15px;
+}
+.modal-buttons button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-left: 10px;
+}
+.modal-buttons .confirm-btn {
+    background: #2a6f9e;
+    color: white;
+}
+.modal-buttons .cancel-btn {
+    background: #aaa;
+    color: white;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📢 系统公告管理</h2>
+
+    <!-- 标题输入框 -->
+    <div style="position: relative; width: 100%; margin-bottom: 15px;">
+      <input type="text" id="noticeTitle" placeholder="输入公告标题..." maxlength="20" style="width:100%; padding:10px 50px 18px 10px; box-sizing:border-box;">
+      <div id="titleCounter" style="
+          position: absolute;
+          right: 10px;
+          bottom: 4px;
+          font-size: 12px;
+          color: black;
+          pointer-events: none;
+          line-height: 1;">0 / 20</div>
+    </div>
+
+    <!-- 内容输入框 -->
+    <div style="position: relative; width: 100%; margin-bottom: 15px;">
+      <textarea id="noticeText" placeholder="输入新的公告内容..." maxlength="200" style="width:100%; padding:10px 50px 18px 10px; box-sizing:border-box; height:100px; resize:none;"></textarea>
+      <div id="contentCounter" style="
+          position: absolute;
+          right: 10px;
+          bottom: 4px;
+          font-size: 12px;
+          color: black;
+          pointer-events: none;
+          line-height: 1;">0 / 200</div>
+    </div>
+
+
+    <button class="publish-btn" onclick="addNotice()">发布公告</button>
+
+    <div class="notice-list" id="noticeList"></div>
+
+    <button type="button" class="back-home" onclick="goHome()">🏠 返回首页</button>
+</div>
+
+<!-- 编辑公告弹窗 -->
+<div id="editModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <h3>✏️ 编辑公告</h3>
+
+        <!-- 编辑标题 -->
+        <div style="position: relative; width: 100%; margin-top:10px;">
+            <input type="text" id="editTitle" placeholder="公告标题..." maxlength="20" style="width:100%; padding:10px 50px 18px 10px; box-sizing:border-box;">
+            <div id="editTitleCounter" style="
+                position: absolute;
+                right: 10px;
+                bottom: 4px;
+                font-size: 12px;
+                color: black;
+                pointer-events: none;
+                line-height: 1;">0 / 20</div>
+        </div>
+
+        <!-- 编辑内容 -->
+        <div style="position: relative; width: 100%; margin-top:10px;">
+            <textarea id="editContent" placeholder="公告内容..." maxlength="200" style="width:100%; padding:10px 50px 18px 10px; box-sizing:border-box; height:160px; resize:none;"></textarea>
+            <div id="editContentCounter" style="
+                position: absolute;
+                right: 10px;
+                bottom: 4px;
+                font-size: 12px;
+                color: black;
+                pointer-events: none;
+                line-height: 1;">0 / 200</div>
+        </div>
+
+        <div class="modal-buttons">
+            <button class="cancel-btn" onclick="closeModal()">取消</button>
+            <button class="confirm-btn" onclick="confirmEdit()">确认修改</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let editingNoticeId = null;
+
+window.onload = function() {
+    loadNotices();
+}
+
+function loadNotices() {
+    fetch('/api/notice/list')
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById('noticeList');
+        list.innerHTML = '';
+        data.forEach(notice => {
+            const div = document.createElement('div');
+            div.className = 'notice-item';
+            div.setAttribute('data-id', notice.notice_id);
+
+            div.innerHTML = `
+                <div class="notice-title">
+                    <div class="notice-title-left">
+                        <span class="arrow">▶</span>
+                        <span class="title-text">📝 ${notice.title || '公告'}</span>
+                    </div>
+                    <div>
+                        <button class="edit-btn" onclick="openEditModal(event)">编辑</button>
+                        <button class="delete-btn" onclick="deleteNotice(event)">删除</button>
+                    </div>
+                </div>
+                <div class="notice-content">
+                    ${notice.content}<br>
+                    <small>发布人: ${notice.created_by} | 发布时间: ${notice.created_at}</small><br>
+                    <small>最后修改人: ${notice.updated_by} | 修改时间: ${notice.updated_at}</small>
+                </div>
+            `;
+
+            div.querySelector('.notice-title').addEventListener('click', (e) => {
+                if (e.target.classList.contains('edit-btn') || e.target.classList.contains('delete-btn')) return;
+                div.classList.toggle('expanded');
+            });
+
+            list.appendChild(div);
+        });
+    });
+}
+
+// ===== 实时字数监控 =====
+const titleInput = document.getElementById('noticeTitle');
+const contentInput = document.getElementById('noticeText');
+const titleCounter = document.getElementById('titleCounter');
+const contentCounter = document.getElementById('contentCounter');
+
+function updateCounter(input, counter, min, max) {
+    const len = input.value.length;
+    counter.textContent = `${len} / ${max}`;
+    if(len < min || len > max) {
+        counter.style.color = 'red';
+    } else {
+        counter.style.color = 'green';
+    }
+}
+
+titleInput.addEventListener('input', () => updateCounter(titleInput, titleCounter, 5, 20));
+contentInput.addEventListener('input', () => updateCounter(contentInput, contentCounter, 5, 200));
+
+// ===== 发布公告时二次验证 =====
+function addNotice() {
+    const title = titleInput.value.trim();
+    const content = contentInput.value.trim();
+
+    if(title.length < 5 || title.length > 20) return alert("标题字数需在5~20之间！");
+    if(content.length < 5 || content.length > 200) return alert("内容字数需在5~200之间！");
+
+    fetch('/api/notice/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ title, content })
+    })
+    .then(res => res.json())
+    .then(res => {
+        if(res.success) {
+            loadNotices();
+            titleInput.value = "";
+            contentInput.value = "";
+            updateCounter(titleInput, titleCounter, 5, 20);
+            updateCounter(contentInput, contentCounter, 5, 200);
+            alert("公告发布成功！");
+        } else {
+            alert(res.msg);
+        }
+    })
+    .catch(err => alert("发布失败，请检查网络或稍后再试"));
+}
+
+const editTitleInput = document.getElementById('editTitle');
+const editContentInput = document.getElementById('editContent');
+const editTitleCounter = document.getElementById('editTitleCounter');
+const editContentCounter = document.getElementById('editContentCounter');
+
+editTitleInput.addEventListener('input', () => {
+    const len = editTitleInput.value.length;
+    editTitleCounter.textContent = `${len} / 20`;
+    editTitleCounter.style.color = (len < 5 || len > 20) ? 'red' : 'green';
+});
+
+editContentInput.addEventListener('input', () => {
+    const len = editContentInput.value.length;
+    editContentCounter.textContent = `${len} / 200`;
+    editContentCounter.style.color = (len < 5 || len > 200) ? 'red' : 'green';
+});
+
+// ===== 删除公告 =====
+function deleteNotice(e) {
+    e.stopPropagation();
+    if (!confirm("确定要删除这条公告吗？")) return;
+
+    const id = e.target.closest('.notice-item').getAttribute('data-id');
+
+    fetch(`/api/notice/delete/${id}`, { method: 'DELETE' })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            loadNotices(); // 重新加载公告列表
+            alert("公告删除成功！"); // ✅ 弹窗提示
+        } else {
+            alert(res.msg || "删除失败");
+        }
+    })
+    .catch(err => alert("删除失败，请检查网络或稍后再试"));
+}
+
+function openEditModal(e) {
+    e.stopPropagation();
+    const div = e.target.closest('.notice-item');
+    editingNoticeId = div.getAttribute('data-id');
+    const oldTitle = div.querySelector(".title-text").textContent.replace('📝 ','');
+    const oldContent = div.querySelector(".notice-content").innerText.split('发布人:')[0].trim();
+
+    editTitleInput.value = oldTitle;
+    editContentInput.value = oldContent;
+
+    // ✅ 更新计数器显示初始字数
+    editTitleCounter.textContent = `${oldTitle.length} / 20`;
+    editTitleCounter.style.color = (oldTitle.length < 5 || oldTitle.length > 20) ? 'red' : 'green';
+
+    editContentCounter.textContent = `${oldContent.length} / 200`;
+    editContentCounter.style.color = (oldContent.length < 5 || oldContent.length > 200) ? 'red' : 'green';
+
+    document.getElementById("editModal").style.display = "flex";
+}
+
+function closeModal() {
+    document.getElementById("editModal").style.display = "none";
+}
+
+function confirmEdit() {
+    const newTitle = document.getElementById("editTitle").value.trim();
+    const newContent = document.getElementById("editContent").value.trim();
+
+    // ===== 字数验证 =====
+    if(newTitle.length < 5 || newTitle.length > 20) {
+        return alert("标题字数需在5~20之间！");
+    }
+    if(newContent.length < 5 || newContent.length > 200) {
+        return alert("内容字数需在5~200之间！");
+    }
+
+    fetch(`/api/notice/edit/${editingNoticeId}`, {
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title:newTitle, content:newContent})
+    })
+    .then(res=>res.json())
+    .then(res=>{
+        if(res.status==='success'){
+            closeModal();
+            loadNotices();
+            alert("公告已修改！\n修改人：" + res.updated_by + "\n修改时间：" + res.updated_at);
+        } else if (res.status === 'no_change') {
+            alert(res.msg); // 🔥 未修改提示
+        } else {
+            alert("操作失败: " + res.msg);
+        }
+    });
+}
+
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) {
+        iframe.src = "{{ url_for('admin_home') }}";
+    }
+    if(parent.setBackground) parent.setBackground('employee_home.jpg');
+    const menuLinks = parent.document.querySelectorAll('.sidebar-menu a');
+    menuLinks.forEach(link => link.classList.remove('active'));
+    const homeLink = parent.document.querySelector('.sidebar-menu a[data-bg="employee_home.jpg"]');
+    if(homeLink) homeLink.classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>主管统计报表</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <style>
+        body { margin:0; font-family:"Microsoft YaHei"; background:transparent; overflow:auto; }
+        .chart-box { width:90%; max-width:900px; height:400px; background:rgba(255,255,255,0.85);
+                     border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1); padding:20px; margin:30px auto; }
+        .back-home { display:inline-block; padding:10px 20px; background:#2a6f9e; color:#fff;
+                     border-radius:6px; text-decoration:none; font-weight:bold; transition:all 0.3s ease;
+                     cursor:pointer; margin:30px 0; }
+        .back-home:hover { background:#1f557c; transform:translateY(-2px); text-decoration:none; }
+        h2 { text-align:center; margin-top:30px; color:#2a6f9e; }
+        .month-select { text-align:center; margin:10px 0; }
+    </style>
+</head>
+<body>
+
+<h2>📊 部门出勤率与人数统计</h2>
+
+<div class="month-select">
+    <label>选择月份: <input type="month" id="monthPicker"></label>
+</div>
+
+<div id="chart1" class="chart-box"></div>
+
+<div style="text-align:center;">
+    <a href="javascript:void(0);" class="back-home" onclick="goHome()">🏠 返回首页</a>
+</div>
+
+<script>
+var chart1 = echarts.init(document.getElementById('chart1'));
+
+// 获取月份选择器
+const monthPicker = document.getElementById('monthPicker');
+
+function fetchDataAndRender(month) {
+    month = month || new Date().toISOString().slice(0,7);
+
+    fetch('/api/admin/dept_attendance?month=' + month)
+    .then(res => res.json())
+    .then(data => {
+        if (!Array.isArray(data) || data.length === 0) {
+            chart1.clear();
+            chart1.setOption({
+                title: { text:'暂无数据', left:'center' }
+            });
+            return;
+        }
+
+        const xData = data.map(d => d.department);
+        const yRate = data.map(d => d.attendance_rate);
+        const totalEmployees = data.map(d => d.total_employees);
+        const presentEmployees = data.map(d => d.present_employees);
+
+        chart1.setOption({
+            title: { text: '部门出勤率与人数', left: 'center' },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'shadow' },
+                formatter: function(params) {
+                    const idx = params[0].dataIndex;
+                    return `${xData[idx]}<br>出勤率: ${yRate[idx]}%<br>总人数: ${totalEmployees[idx]}<br>出勤人数: ${presentEmployees[idx]}`;
+                }
+            },
+            xAxis: {
+                type: 'category',
+                data: xData,
+                axisLabel: { interval:0, rotate:30,
+                    formatter: v => v.length>6?v.slice(0,6)+'…':v }
+            },
+            yAxis: [
+                { type:'value', name:'出勤率', max:100, axisLabel:{formatter:'{value}%'} },
+                { type:'value', name:'人数', position:'right' }
+            ],
+            series: [
+                { name:'出勤率', type:'bar', data:yRate, yAxisIndex:0, label:{show:true, position:'top', formatter:'{c}%'} },
+                { name:'出勤人数', type:'line', data:presentEmployees, yAxisIndex:1, label:{show:true, position:'top'} }
+            ]
+        });
+    })
+    .catch(err => console.error('接口调用失败:', err));
+}
+
+// 🟢 设置默认月份为当前月份
+const now = new Date();
+const yyyy = now.getFullYear();
+const mm = String(now.getMonth() + 1).padStart(2, '0'); // 补0
+monthPicker.value = `${yyyy}-${mm}`;
+
+// 渲染图表
+fetchDataAndRender(monthPicker.value);
+
+// 监听月份选择器变化
+monthPicker.addEventListener('change', () => {
+    fetchDataAndRender(monthPicker.value);
+});
+
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) iframe.src = "{{ url_for('admin_home') }}";
+
+    // 清除所有菜单高亮
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l => l.classList.remove("active"));
+
+    // 高亮首页菜单
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if (homeLink) homeLink.classList.add("active");
+
+    // 设置背景
+    if (parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+</script>
+
+</body>
+</html>

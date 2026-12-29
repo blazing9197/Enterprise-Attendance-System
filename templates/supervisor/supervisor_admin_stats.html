@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>主管统计报表</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <style>
+        body { margin:0; font-family:"Microsoft YaHei"; background:transparent; overflow:auto; }
+        .chart-box { width:90%; max-width:900px; height:400px; background:rgba(255,255,255,0.85);
+                     border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1); padding:20px; margin:30px auto; }
+        .back-home { display:inline-block; padding:10px 20px; background:#2a6f9e; color:#fff;
+                     border-radius:6px; text-decoration:none; font-weight:bold; transition:all 0.3s ease;
+                     cursor:pointer; margin:30px 0; }
+        .back-home:hover { background:#1f557c; transform:translateY(-2px); text-decoration:none; }
+        h2 { text-align:center; margin-top:30px; color:#2a6f9e; }
+        h2.chart-title { font-size: 18px; }
+        .header-row { display:flex; align-items:center; justify-content:center; gap:20px; margin-top:30px; }
+        .month-select { margin:0; }
+        .month-select label { font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="header-row">
+    <h2>📊 统计报表</h2>
+    <div class="month-select">
+        <label>选择月份: <input type="month" id="monthPicker"></label>
+    </div>
+</div>
+
+<h2 class="chart-title">📊 部门出勤率与人数统计</h2>
+<div id="chart1" class="chart-box"></div>
+
+<h2 class="chart-title">📊 员工考勤状态占比</h2>
+<div id="chart2" class="chart-box"></div>
+
+<h2 class="chart-title">📊 员工出勤率 vs 奖金/扣款</h2>
+<div id="chart3" class="chart-box"></div>
+
+<div style="text-align:center;">
+    <a href="javascript:void(0);" class="back-home" onclick="goHome()">🏠 返回首页</a>
+</div>
+
+<script>
+var chart1 = echarts.init(document.getElementById('chart1'));
+var chart2 = echarts.init(document.getElementById('chart2'));
+var chart3 = echarts.init(document.getElementById('chart3'));
+
+// 获取月份选择器
+const monthPicker = document.getElementById('monthPicker');
+
+function fetchDataAndRender(month) {
+    month = month || new Date().toISOString().slice(0,7);
+
+    // ---- 柱折图：部门出勤率与人数 ----
+    fetch('/api/supervisor/dept_attendance?month=' + month)
+    .then(res => res.json())
+    .then(data => {
+        if (!Array.isArray(data) || data.length === 0) {
+            chart1.clear();
+            chart1.setOption({ title: { text:'暂无数据', left:'center' } });
+            return;
+        }
+
+        const xData = data.map(d => d.department);
+        const yRate = data.map(d => d.attendance_rate);
+        const totalEmployees = data.map(d => d.total_employees);
+        const presentEmployees = data.map(d => d.present_employees);
+
+        chart1.setOption({
+            title: { text: '部门出勤率与人数', left: 'center' },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'shadow' },
+                formatter: function(params) {
+                    const idx = params[0].dataIndex;
+                    return `${xData[idx]}<br>出勤率: ${yRate[idx]}%<br>总人数: ${totalEmployees[idx]}<br>出勤人数: ${presentEmployees[idx]}`;
+                }
+            },
+            xAxis: { type: 'category', data: xData, axisLabel: { interval:0, rotate:30, formatter: v => v.length>6?v.slice(0,6)+'…':v } },
+            yAxis: [
+                { type:'value', name:'出勤率', max:100, axisLabel:{formatter:'{value}%'} },
+                { type:'value', name:'人数', position:'right' }
+            ],
+            series: [
+                { name:'出勤率', type:'bar', data:yRate, yAxisIndex:0, label:{show:true, position:'top', formatter:'{c}%'} },
+                { name:'出勤人数', type:'line', data:presentEmployees, yAxisIndex:1, label:{show:true, position:'top'} }
+            ]
+        });
+    });
+
+    // ---- 饼图：考勤状态占比 ----
+    fetch('/api/supervisor/attendance_status?month=' + month)
+    .then(res => res.json())
+    .then(data => {
+        chart2.setOption({
+            title: { text: '员工考勤状态占比', left: 'center' },
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: { orient: 'vertical', left: 'left' },
+            series: [{
+                name: '考勤状态',
+                type: 'pie',
+                radius: '50%',
+                data: [
+                    { value: data.normal || 0, name: '正常' },
+                    { value: data.late || 0, name: '迟到' },
+                    { value: data.early || 0, name: '早退' },
+                    { value: data.absent || 0, name: '缺勤' }
+                ],
+                emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0,0,0,0.5)' } }
+            }]
+        });
+    });
+
+    // ---- 散点图：出勤率 vs 奖金/扣款 ----
+    fetch('/api/supervisor/attendance_bonus?month=' + month)
+    .then(res => res.json())
+    .then(data => {
+        const scatterData = data.map(d => [
+            Number(d.attendance_rate),           // 0: x
+            (Number(d.bonus) || 0) - (Number(d.deductions) || 0), // 1: y
+            d.name                              // 2: 员工名字
+        ]);
+        const pointMap = {};
+        scatterData.forEach(d => {
+            const key = `${d[0]}_${d[1]}`; // x_y 作为 key
+            if (!pointMap[key]) pointMap[key] = [];
+            pointMap[key].push(d[2]);
+        });
+
+        chart3.setOption({
+            title: { text: '员工出勤率 vs 奖金/扣款', left: 'center' },
+            tooltip: {
+                trigger: 'item',
+                formatter: function(params) {
+                    const key = `${params.data[0]}_${params.data[1]}`;
+                    const names = pointMap[key]; // 该点所有人
+                    const columns = 3; // 每行显示三个人
+                    let html = '';
+                    for (let i = 0; i < names.length; i += columns) {
+                        html += names.slice(i, i+columns).join(' | ') + '<br>';
+                    }
+                    html += `<br>出勤率: ${params.data[0]}%<br>净奖金: ${params.data[1]}`;
+                    return html;
+                }
+            },
+            xAxis: { name: '出勤率 (%)', min:0, max:100 },
+            yAxis: {
+                name: '净奖金 (奖金-扣款)',
+                min: function(value){ return Math.min(0, value.min - 500); },
+                max: function(value){ return value.max + 500; }
+            },
+            series: [{
+                name:'员工',
+                type:'scatter',
+                data: scatterData,
+                itemStyle: {
+                    color: function(params) { return params.data[1] < 0 ? '#ff4d4f' : '#4caf50'; }
+                }
+            }]
+        });
+    });
+
+}
+
+// 🟢 设置默认月份为当前月份
+const now = new Date();
+const yyyy = now.getFullYear();
+const mm = String(now.getMonth() + 1).padStart(2, '0');
+monthPicker.value = `${yyyy}-${mm}`;
+
+// 渲染图表
+fetchDataAndRender(monthPicker.value);
+
+// 监听月份选择器变化
+monthPicker.addEventListener('change', () => {
+    fetchDataAndRender(monthPicker.value);
+});
+
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) iframe.src = "{{ url_for('supervisor_home') }}";
+
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l => l.classList.remove("active"));
+
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if (homeLink) homeLink.classList.add("active");
+
+    if (parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+</script>
+
+</body>
+</html>

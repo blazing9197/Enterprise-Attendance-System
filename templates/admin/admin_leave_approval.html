@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>请假管理</title>
+<style>
+body {
+  margin: 0;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: transparent;
+  overflow: auto;
+}
+.container {
+  max-width: 1200px;
+  margin: 50px auto;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  padding: 30px 35px;
+  text-align: center;
+}
+h2 {
+  color: #2a6f9e;
+  text-align: center;
+  font-size: 24px;
+  margin-bottom: 25px;
+}
+.tab-buttons {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  gap: 20px;
+}
+.tab-buttons button {
+  background: #dfe9f5;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 24px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #2a6f9e;
+  transition: all 0.3s ease;
+}
+.tab-buttons button.active {
+  background: #2a6f9e;
+  color: white;
+  transform: translateY(-2px);
+}
+.tab-buttons button:hover:not(.active) {
+  background: #c5d8ed;
+}
+.table-section {
+  display: none;
+}
+.table-section.active {
+  display: block;
+}
+.button-container {
+  text-align: center;
+  margin: 10px 0 25px;
+}
+.batch-approve-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #28a745;
+  color: #fff;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 15px;
+  transition: all 0.3s ease;
+}
+.batch-approve-btn:hover { background: #218838; transform: translateY(-2px); }
+.batch-approve-btn:disabled { background: #a8b0b8; cursor: not-allowed; transform: none; }
+
+.back-home {
+  display: inline-block;
+  padding: 10px 22px;
+  background: #2a6f9e;
+  color: #fff;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: all 0.3s ease;
+}
+.back-home:hover { background: #1f557c; transform: translateY(-2px); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  font-size: 14px;
+}
+th, td {
+    text-align: center;
+    padding: 12px;
+    border-bottom: 1px solid #e5eaf2;
+    word-wrap: break-word;   /* 内容过长自动换行 */
+    white-space: normal;     /* 允许换行 */
+}
+/* 表头固定不换行 */
+th {
+    white-space: nowrap;
+}
+
+/* 内容换行 */
+td {
+    white-space: normal;
+    word-break: break-word;
+}
+th {
+  background: #2a6f9e;
+  color: #fff;
+}
+
+/* 开始时间 & 结束时间内容保持一行 */
+th:nth-child(3), td:nth-child(3),
+th:nth-child(4), td:nth-child(4) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+th:nth-child(2), td:nth-child(2) {
+  white-space: nowrap;
+}
+
+
+/* 固定每列宽度 */
+th:nth-child(1), td:nth-child(1) { width: 40px; }     /* 选择框 */
+th:nth-child(2), td:nth-child(2) { width: 120px; }    /* 请假人/姓名 */
+th:nth-child(3), td:nth-child(3) { width: 120px; }    /* 部门 */
+th:nth-child(4), td:nth-child(4) { width: 100px; }    /* 请假类型 */
+th:nth-child(5), td:nth-child(5) { width: 160px; }    /* 开始时间 */
+th:nth-child(6), td:nth-child(6) { width: 160px; }    /* 结束时间 */
+th:nth-child(7), td:nth-child(7) { width: 200px; }    /* 理由 */
+th:nth-child(8), td:nth-child(8) { width: 80px; }     /* 状态 */
+th:nth-child(9), td:nth-child(9) { width: 120px; }    /* 审批人 */
+th:nth-child(10), td:nth-child(10) { width: 200px; }  /* 备注 */
+
+th {
+  background: #2a6f9e;
+  color: #fff;
+}
+tr:nth-child(even) { background: #f7faff; }
+tr:hover { background: #eaf3ff; }
+/* 操作按钮容器 */
+.action-buttons {
+  display: flex;           /* 水平排列 */
+  justify-content: center; /* 居中显示 */
+  align-items: center;     /* 垂直居中 */
+  gap: 6px;                /* 按钮间间距 */
+  white-space: nowrap;     /* 不换行 */
+}
+
+button.approve, button.reject {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #fff;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+button.approve { background: #2a6f9e; }
+button.approve:hover { background: #1f557c; }
+button.reject { background: #e74c3c; }
+button.reject:hover { background: #c0392b; }
+
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.status-pending { background: #fff3cd; color: #856404; }
+.status-approved { background: #d4edda; color: #155724; }
+.status-rejected { background: #f8d7da; color: #721c24; }
+.checkbox-column { width: 40px; }
+tfoot td {
+  background: #f0f5fb;
+  text-align: center;
+  padding: 16px;
+}
+
+/* ===== 查询卡片风格 ===== */
+.query-card {
+  background: rgba(42,111,158,0.05);
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+}
+.query-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-end;
+  justify-content: center;
+}
+.query-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+.query-item label {
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: #2a6f9e;
+}
+.query-item input, .query-item select {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+#range-container input {
+  width: 120px;
+}
+#range-container {
+  display: flex;
+  flex-direction: column;
+}
+.button-row {
+  margin-top: 15px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.button-row button {
+  padding: 8px 30px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  border: none;
+}
+#queryBtn { background: #2a6f9e; color: #fff; }
+#resetBtn { background: #f0f0f0; color: #333; }
+#exportBtn { background: #4CAF50; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>请假管理</h2>
+
+  <!-- 页签按钮 -->
+  <div class="tab-buttons">
+    <button class="tab-btn active" data-tab="pending">🕓 待审批请假</button>
+    <button class="tab-btn" data-tab="history">📜 请假记录</button>
+  </div>
+
+  <!-- 待审批 -->
+  <div class="table-section active" id="tab-pending">
+    <div class="button-container">
+      <button class="batch-approve-btn" id="batchApproveBtn" onclick="batchApproveAll()" disabled>✅ 全部同意</button>
+      <span id="selectedCount" style="color:#666;margin-left:10px;">已选择 0 个申请</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="checkbox-column"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>
+          <th>姓名</th>
+          <th>请假类型</th>
+          <th>开始日期</th>
+          <th>结束日期</th>
+          <th>理由</th>
+          <th>状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="leaveTableBody"></tbody>
+      <tfoot>
+        <tr><td colspan="8"><a href="javascript:void(0);" class="back-home" onclick="goHome()">🏠 返回首页</a></td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- 历史记录 -->
+  <div class="table-section" id="tab-history">
+    <form id="leaveForm">
+      <div class="query-card">
+        <div class="query-row">
+          <div class="query-item">
+            <label>查询模式</label>
+            <select name="mode" id="mode-select">
+              <option value="">-- 请选择 --</option>
+              <option value="exact">精准查询</option>
+              <option value="fuzzy">模糊查询</option>
+              <option value="range">范围查询</option>
+            </select>
+          </div>
+          <div class="query-item">
+            <label>字段</label>
+            <select name="field" id="field-select">
+              <option value="">-- 请选择 --</option>
+              <option value="name">姓名</option>
+              <option value="leave_type">请假类型</option>
+              <option value="status">状态</option>
+              <option value="leave_date">请假时间范围</option>
+            </select>
+          </div>
+          <div class="query-item" id="value-container">
+            <label>查询值</label>
+            <input type="text" name="value" placeholder="请输入查询值">
+          </div>
+          <div class="query-item" id="range-container">
+            <label>开始时间 / 结束时间</label>
+            <div style="display:flex; gap:6px;">
+              <input type="date" name="start_date">
+              <input type="date" name="end_date">
+            </div>
+          </div>
+        </div>
+        <div class="button-row">
+          <button id="queryBtn" type="button">查询</button>
+          <button id="resetBtn" type="button">重置</button>
+          <button id="exportBtn" type="button">导出请假记录 CSV</button>
+        </div>
+      </div>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>请假人</th>
+          <th>请假类型</th>
+          <th>开始时间</th>
+          <th>结束时间</th>
+          <th>理由</th>
+          <th>状态</th>
+          <th>审批人</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody id="allLeaveTableBody"></tbody>
+      <tfoot>
+        <tr><td colspan="8"><a href="javascript:void(0);" class="back-home" onclick="goHome()">🏠 返回首页</a></td></tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<script>
+// ===== tab切换 =====
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.table-section').forEach(sec => sec.classList.remove('active'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+// 加载待审批请假
+async function loadRequests() {
+  try {
+    const res = await fetch('/admin/leave_approval/department');
+    const data = await res.json();
+    const tbody = document.getElementById('leaveTableBody');
+    tbody.innerHTML = '';
+    if (data.success && data.requests.length > 0) {
+      currentRequests = data.requests;
+      data.requests.forEach((r) => {
+        const tr = document.createElement('tr');
+        const startDateTime = r.start_date ? new Date(r.start_date).toLocaleString('zh-CN') : '';
+        const endDateTime = r.end_date ? new Date(r.end_date).toLocaleString('zh-CN') : '';
+        let statusClass = r.status === '已批准' ? 'status-approved' : r.status === '拒绝' ? 'status-rejected' : 'status-pending';
+        tr.innerHTML = `
+          <td><input type="checkbox" class="leave-checkbox" onchange="updateSelection()" data-leave-id="${r.leave_id}"></td>
+          <td>${r.username}</td>
+          <td>${r.leave_type}</td>
+          <td>${startDateTime}</td>
+          <td>${endDateTime}</td>
+          <td>${r.reason}</td>
+          <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+          <td>
+            <div class="action-buttons">
+              <button class="approve" onclick="approveLeave(${r.leave_id})">同意</button>
+              <button class="reject" onclick="rejectLeave(${r.leave_id})">拒绝</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } else {
+      tbody.innerHTML = '<tr><td colspan="9" style="padding:20px;color:#666;">暂无待审批请假申请</td></tr>';
+      currentRequests = [];
+    }
+    updateSelection();
+  } catch (error) {
+    console.error('加载待审批失败:', error);
+  }
+}
+
+// 批量批准
+async function batchApproveAll() {
+  const checkboxes = document.querySelectorAll('.leave-checkbox:checked');
+  if (checkboxes.length === 0) { alert('请先选择要批准的请假申请'); return; }
+  if (!confirm(`确定要批量批准 ${checkboxes.length} 个请假申请吗？`)) return;
+  const leaveIds = Array.from(checkboxes).map(cb => parseInt(cb.getAttribute('data-leave-id')));
+  const res = await fetch('/admin/leave_approval/batch_approve', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({leave_ids: leaveIds})
+  });
+  const data = await res.json();
+  alert(data.message);
+  loadRequests();
+  loadAllLeaveRequests();
+}
+
+// 单个批准
+async function approveLeave(id) {
+  if(!confirm('确定批准该请假吗？')) return;
+  await fetch(`/admin/leave_approval/${id}/approve`, { method: 'POST' });
+  loadRequests();
+  loadAllLeaveRequests();
+}
+
+// 拒绝
+async function rejectLeave(id) {
+  const reason = prompt('请输入拒绝理由：');
+  if(reason === null || reason.trim() === '') { alert('拒绝理由不能为空'); return; }
+  const formData = new FormData();
+  formData.append('reject_reason', reason);
+  await fetch(`/admin/leave_approval/${id}/reject`, { method: 'POST', body: formData });
+  loadRequests();
+  loadAllLeaveRequests();
+}
+
+// 更新选择状态
+function updateSelection() {
+  const checkboxes = document.querySelectorAll('.leave-checkbox');
+  const selectedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+  document.getElementById('selectedCount').textContent = `已选择 ${selectedCount} 个申请`;
+  document.getElementById('batchApproveBtn').disabled = selectedCount === 0;
+  const selectAllCheckbox = document.getElementById('selectAll');
+  selectAllCheckbox.checked = selectedCount === checkboxes.length && checkboxes.length > 0;
+  selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+}
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.leave-checkbox').forEach(c => c.checked = cb.checked);
+  updateSelection();
+}
+
+// 加载部门员工请假记录
+async function loadAllLeaveRequests() {
+  try {
+    const res = await fetch('/admin/leave_approval/all');
+    const data = await res.json();
+    const tbody = document.getElementById('allLeaveTableBody');
+    tbody.innerHTML = '';
+    if (data.success && data.requests.length > 0) {
+      data.requests.forEach(r => {
+        let statusClass = r.status === '已批准' ? 'status-approved' : r.status === '拒绝' ? 'status-rejected' : 'status-pending';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.employee_name}</td>
+          <td>${r.leave_type}</td>
+          <td>${r.start_date}</td>
+          <td>${r.end_date}</td>
+          <td>${r.reason}</td>
+          <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+          <td>${r.approver_name || '-'}</td>
+          <td>${r.reject_reason || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } else {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#666;">暂无请假记录</td></tr>';
+    }
+  } catch (error) {
+    console.error('加载请假记录失败:', error);
+  }
+}
+
+// ===== 查询 & 重置 & 导出逻辑 =====
+document.getElementById('queryBtn').addEventListener('click', async () => {
+    const mode = document.getElementById('mode-select').value;
+    const field = document.getElementById('field-select').value;
+    const value = document.querySelector('input[name="value"]').value.trim();
+    const start_date = document.querySelector('input[name="start_date"]').value;
+    const end_date = document.querySelector('input[name="end_date"]').value;
+
+    const params = new URLSearchParams();
+    if(mode) params.append('mode', mode);
+    if(field) params.append('field', field);
+    if(value) params.append('value', value);
+    if(start_date) params.append('start_date', start_date + ' 00:00:00');
+    if(end_date) params.append('end_date', end_date + ' 23:59:59');
+
+    try {
+        const res = await fetch('/admin/leave_approval/query?' + params.toString());
+        const data = await res.json();
+        const tbody = document.getElementById('allLeaveTableBody');
+        tbody.innerHTML = '';
+        if(data.success && data.requests.length > 0){
+            data.requests.forEach(r => {
+                let statusClass = r.status === '已批准' ? 'status-approved' :
+                                  r.status === '拒绝' ? 'status-rejected' : 'status-pending';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.employee_name}</td>
+                    <td>${r.leave_type}</td>
+                    <td>${r.start_date}</td>
+                    <td>${r.end_date}</td>
+                    <td>${r.reason}</td>
+                    <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+                    <td>${r.approver_name || '-'}</td>
+                    <td>${r.reject_reason || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#666;">暂无请假记录</td></tr>';
+        }
+    } catch (err) {
+        console.error('查询失败:', err);
+        alert('查询失败，请检查控制台');
+    }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('mode-select').value = '';
+    document.getElementById('field-select').value = '';
+    const valueContainer = document.getElementById('value-container');
+    const rangeContainer = document.getElementById('range-container');
+    valueContainer.style.display = 'flex';
+    rangeContainer.style.display = 'none';
+    valueContainer.querySelector('input[name="value"]').value = '';
+    valueContainer.querySelector('input[name="value"]').placeholder = '请输入查询值';
+    rangeContainer.querySelectorAll('input').forEach(inp => inp.value = '');
+   loadAllLeaveRequests();
+});
+
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+    const mode = document.getElementById('mode-select').value;
+    const field = document.getElementById('field-select').value;
+    const value = document.querySelector('input[name="value"]').value.trim();
+    const start_date = document.querySelector('input[name="start_date"]').value;
+    const end_date = document.querySelector('input[name="end_date"]').value;
+
+    const params = new URLSearchParams();
+    if(mode) params.append('mode', mode);
+    if(field) params.append('field', field);
+    if(value) params.append('value', value);
+    if(start_date) params.append('start_date', start_date + ' 00:00:00');
+    if(end_date) params.append('end_date', end_date + ' 23:59:59');
+
+    try {
+        const res = await fetch('/admin/leave_approval/export?' + params.toString());
+        if(!res.ok) throw new Error('导出失败');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `leave_records_${new Date().toISOString().slice(0,10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        alert('导出失败，请重试');
+        console.error(err);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', ()=> {
+    const modeSelect = document.getElementById('mode-select');
+    const fieldSelect = document.getElementById('field-select');
+    const rangeContainer = document.getElementById('range-container');
+    const valueContainer = document.getElementById('value-container');
+
+    const fieldSupport = {
+        "name": ["exact","fuzzy"],
+        "leave_type": ["exact"],
+        "status": ["exact"],
+        "leave_date": ["range"]
+    };
+
+    function updateFieldOptions(){
+        const mode = modeSelect.value;
+        for(let option of fieldSelect.options){
+            const field = option.value;
+            if(!field) continue;
+            if(!mode || fieldSupport[field]?.includes(mode)){
+                option.disabled=false; option.style.color=""; option.title="";
+            } else {
+                option.disabled=true; option.style.color="#aaa"; option.title=`字段【${option.textContent}】不支持当前查询模式`;
+            }
+        }
+        if(fieldSelect.selectedOptions.length && fieldSelect.selectedOptions[0].disabled){
+            fieldSelect.value="";
+        }
+    }
+
+  function updateInputDisplay(){
+    const mode = modeSelect.value;
+    if(mode==='range'){
+      rangeContainer.style.display='flex';
+      valueContainer.style.display='none';
+    } else {
+      rangeContainer.style.display='none';
+      valueContainer.style.display='flex';
+    }
+  }
+
+
+    modeSelect.addEventListener('change', ()=>{ updateFieldOptions(); updateInputDisplay(); });
+    updateFieldOptions();
+    updateInputDisplay();
+});
+
+
+
+// 返回首页
+function goHome() {
+    const iframe = parent.document.getElementById('contentFrame');
+    if(iframe) iframe.src = "{{ url_for('admin_home') }}";
+    const menuLinks = parent.document.querySelectorAll(".sidebar-menu a");
+    menuLinks.forEach(l => l.classList.remove("active"));
+    const homeLink = parent.document.querySelector(".sidebar-menu a[data-bg='employee_home.jpg']");
+    if(homeLink) homeLink.classList.add("active");
+    if(parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+
+// 初始化
+loadRequests();
+loadAllLeaveRequests();
+</script>
+
+</body>
+</html>

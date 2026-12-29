@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>部门员工列表</title>
+<style>
+html,body{height:100%;margin:0;font-family:"Microsoft YaHei";background:transparent;color:#000}
+.container{max-width:1000px;margin:40px auto;padding:20px;background:rgba(255,255,255,0.95);border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.08)}
+h2{color:#2a6f9e;text-align:center;margin-bottom:20px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ccc;padding:10px;text-align:center}
+th{background:#f0f4f8;color:#333}
+tr:hover{background:#f7faff}
+.action-link{color:#2a6f9e;text-decoration:none;font-size:14px;margin:0 5px}
+.action-link:hover{text-decoration:underline;color:#1f557c}
+td.actions{white-space:nowrap;width:160px}
+.back-home{display:inline-block;padding:10px 20px;background:#2a6f9e;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;text-align:center;}
+.back-home:hover{background:#1f557c}
+
+/* 弹窗通用样式 */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);justify-content:center;align-items:center;z-index:999}
+.modal-content{background:linear-gradient(to bottom right,#ffffff,#f7faff);padding:20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.15);width:420px}
+.modal-header{color:#2a6f9e;text-align:center;font-size:18px;margin-bottom:8px;border-bottom:2px solid #e6edf3;padding-bottom:8px}
+.modal-content label{display:block;margin-top:10px;color:#333;font-weight:600}
+.modal-content select,.modal-content input{width:100%;padding:8px;border-radius:8px;border:1px solid #cdd8e4;margin-top:6px;box-sizing:border-box}
+.modal-buttons{display:flex;justify-content:space-between;margin-top:18px}
+.btn-save,.btn-cancel{flex:1;padding:10px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+.btn-save{background:#2a6f9e;color:#fff;margin-right:8px}
+.btn-save:hover{background:#1f557c}
+.btn-cancel{background:#f1f3f5;color:#333}
+.btn-cancel:hover{background:#e0e3e6}
+.modal-small{width:360px}
+.note{font-size:13px;color:#666;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="container">
+    <h2>{{ department_name }} 的员工列表</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>用户ID</th>
+        <th>用户名</th>
+        <th>角色</th>
+        <th>性别</th>
+        <th>手机号</th>
+        <th>邮箱</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.user_id }}</td>
+        <td>{{ user.username }}</td>
+        <td>
+          {% if user.role == 'employee' %}员工
+          {% elif user.role == 'admin' %}部门经理
+          {% else %}{{ user.role }}{% endif %}
+        </td>
+        <td>{{ user.gender }}</td>
+        <td>{{ user.phone }}</td>
+        <td>{{ user.email }}</td>
+        <td class="actions">
+          <a href="javascript:void(0)" class="action-link"
+             onclick="openEditModal('{{ user.user_id }}','{{ user.username|e }}','{{ user.role }}','{{ user.department_id if user.department_id is defined else dept_id }}')">编辑</a> |
+          <a href="javascript:void(0)" class="action-link" onclick="openDeleteModal('{{ user.user_id }}','{{ user.username|e }}','{{ user.role }}')">删除</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div style="text-align:center; margin-top:20px;">
+    <a class="back-home" href="{{ url_for('supervisor_department') }}">🏢 返回部门管理</a>
+  </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <div class="modal-header">编辑员工：<span id="editModalTitle"></span></div>
+    <input type="hidden" id="edit_user_id">
+    <label>选择部门</label>
+    <select id="edit_dept_id">
+      {% for d in departments %}
+      <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+      {% endfor %}
+    </select>
+    <label>设为该部门经理？</label>
+    <select id="edit_set_manager">
+      <option value="no">否（设为员工）</option>
+      <option value="yes">是（设为经理）</option>
+    </select>
+    <div class="note">提示：如果选择“是”，该部门原经理会自动降为员工。</div>
+    <div class="modal-buttons">
+      <button class="btn-save" onclick="submitEdit()">保存修改</button>
+      <button class="btn-cancel" onclick="closeModal('editModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除弹窗 -->
+<div class="modal" id="deleteModal">
+  <div class="modal-content modal-small">
+    <div class="modal-header">删除员工：<span id="deleteModalTitle"></span></div>
+    <input type="hidden" id="delete_user_id">
+    <input type="hidden" id="delete_user_role">
+    <div class="note">请选择删除方式：</div>
+
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      {% if dept_id != 'unassigned' %}
+        <button class="btn-save" style="flex:1" onclick="confirmManagerReplacement('remove')">移出部门</button>
+      {% endif %}
+      <button class="btn-save" style="flex:1;background:#e74c3c" onclick="confirmManagerReplacement('delete')">开除员工</button>
+    </div>
+
+    <div style="margin-top:10px;text-align:center">
+      <button class="btn-cancel" onclick="closeModal('deleteModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 修改选择新主管弹窗 -->
+<div class="modal" id="replaceManagerModal">
+  <div class="modal-content">
+    <div class="modal-header" id="replaceManagerTitle">选择新的部门经理</div>
+    <label for="new_manager_id">新的部门经理：</label>
+    <select id="new_manager_id"></select>
+    <div class="modal-buttons">
+      <button class="btn-save" onclick="handleReplaceManagerConfirm()">确定</button>
+      <button class="btn-cancel" onclick="closeModal('replaceManagerModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openEditModal(user_id, username, current_role, current_dept){
+  document.getElementById('edit_user_id').value = user_id;
+  document.getElementById('editModalTitle').innerText = username;
+  const deptSel = document.getElementById('edit_dept_id');
+  if (current_dept && current_dept !== 'None') {
+    for (let i=0;i<deptSel.options.length;i++){
+      if (deptSel.options[i].value === String(current_dept)) { deptSel.selectedIndex = i; break; }
+    }
+  } else deptSel.selectedIndex = 0;
+  document.getElementById('edit_set_manager').value = (current_role === 'admin') ? 'yes' : 'no';
+  document.getElementById('editModal').style.display = 'flex';
+}
+function closeModal(id){ document.getElementById(id).style.display = 'none'; }
+
+// 统一处理新主管选择的确认
+function handleReplaceManagerConfirm() {
+    // 检查当前是编辑操作还是删除操作
+    const editUserId = document.getElementById('edit_user_id').value;
+    const deleteUserId = document.getElementById('delete_user_id').value;
+
+    if (editUserId) {
+        // 是编辑操作
+        submitEditWithReplacement();
+    } else if (deleteUserId) {
+        // 是删除操作
+        submitDeleteWithReplacement();
+    } else {
+        alert('操作类型不明确');
+    }
+}
+
+function openDeleteModal(user_id, username, role){
+  document.getElementById('delete_user_id').value = user_id;
+  document.getElementById('delete_user_role').value = role;
+  document.getElementById('deleteModalTitle').innerText = username;
+  document.getElementById('deleteModal').style.display = 'flex';
+}
+
+// 开除员工
+// 开除或移出员工（主管和普通员工通用）
+// 在 confirmManagerReplacement 函数中，确保URL包含正确的用户ID
+function confirmManagerReplacement(action){
+    const user_id = document.getElementById('delete_user_id').value;
+
+    // 检查user_id是否有效
+    if (!user_id) {
+        alert('错误：用户ID不能为空');
+        return;
+    }
+
+    const form = new URLSearchParams();
+    form.append('action', action);
+
+    // 确保URL格式正确：/supervisor/delete_user/{user_id}
+    fetch(`/supervisor/delete_user/${user_id}`, {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:form.toString()
+    })
+    .then(r => {
+        // 先检查响应状态
+        if (!r.ok) {
+            throw new Error(`HTTP error! status: ${r.status}`);
+        }
+        // 检查内容类型
+        const contentType = r.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            return r.text().then(text => {
+                console.error('Expected JSON, got:', text);
+                throw new Error('Server returned HTML instead of JSON');
+            });
+        }
+        return r.json();
+    })
+    .then(js => {
+        if(js.need_new_manager){
+            const select = document.getElementById('new_manager_id');
+            select.innerHTML = '';
+            js.candidates.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.user_id;
+                option.text = emp.username;
+                select.appendChild(option);
+            });
+
+            document.getElementById('delete_user_id').dataset.pendingAction = action;
+            closeModal('deleteModal');
+            document.getElementById('replaceManagerModal').style.display = 'flex';
+        } else {
+            alert(js.msg);
+            if(js.success) location.reload();
+        }
+    })
+    .catch(e => {
+        console.error('请求失败：', e);
+        alert('请求失败：' + e.message);
+    });
+}
+
+function submitEdit() {
+    const user_id = document.getElementById('edit_user_id').value;
+    const dept_id = document.getElementById('edit_dept_id').value;
+    const set_manager = document.getElementById('edit_set_manager').value;
+
+    const form = new URLSearchParams();
+    form.append('dept_id', dept_id);
+    form.append('set_manager', set_manager);
+
+    fetch(`/supervisor/edit_user/${user_id}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: form.toString()
+    })
+    .then(res => {
+        // 检查响应类型
+        const contentType = res.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            return res.json();
+        } else {
+            return res.text().then(text => {
+                console.error('Expected JSON but got:', text);
+                throw new Error('服务器返回了非JSON响应');
+            });
+        }
+    })
+    .then(data => {
+        if (data.need_new_manager) {
+            // 用户是原部门主管，需要选择新主管
+            const select = document.getElementById('new_manager_id');
+            select.innerHTML = ''; // 清空原选项
+
+            data.candidates.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.user_id;
+                option.text = emp.username;
+                select.appendChild(option);
+            });
+
+            // 保存当前编辑的信息
+            document.getElementById('edit_user_id').dataset.pendingDept = dept_id;
+            document.getElementById('edit_user_id').dataset.pendingManager = set_manager;
+
+            // 关闭编辑弹窗，显示选择新主管弹窗
+            closeModal('editModal');
+            document.getElementById('replaceManagerModal').style.display = 'flex';
+        } else {
+            alert(data.msg);
+            if (data.success) location.reload();
+        }
+    })
+    .catch(err => {
+        console.error('编辑请求失败：', err);
+        alert('编辑失败：' + err.message);
+    });
+}
+
+// 当在选择新主管弹窗点击"确定"时（编辑操作）
+function submitEditWithReplacement() {
+    const user_id = document.getElementById('edit_user_id').value;
+    const new_manager_id = document.getElementById('new_manager_id').value;
+
+    // 读取原 pending 数据
+    const pendingDept = document.getElementById('edit_user_id').dataset.pendingDept;
+    const pendingManager = document.getElementById('edit_user_id').dataset.pendingManager;
+
+    if (!new_manager_id) {
+        alert('选择新的部门经理');
+        return;
+    }
+
+    const form = new URLSearchParams();
+    form.append('dept_id', pendingDept);
+    form.append('set_manager', pendingManager);
+    form.append('new_manager_id', new_manager_id);
+
+    fetch(`/supervisor/edit_user/${user_id}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: form.toString()
+    })
+    .then(res => {
+        const contentType = res.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            return res.json();
+        } else {
+            return res.text().then(text => {
+                throw new Error('服务器返回了非JSON响应');
+            });
+        }
+    })
+    .then(data => {
+        alert(data.msg);
+        if (data.success) location.reload();
+    })
+    .catch(err => {
+        console.error('编辑请求失败：', err);
+        alert('编辑失败：' + err.message);
+    });
+}
+
+function submitDelete(action){
+  const user_id = document.getElementById('delete_user_id').value;
+  const form = new URLSearchParams();
+  form.append('action', action);
+  fetch(`/supervisor/delete_user/${user_id}`, {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:form.toString()
+  })
+  .then(r=>r.json())
+  .then(js=>{
+    if(js.need_new_manager){
+      // 动态填充新主管候选人
+      const select = document.getElementById('new_manager_id');
+      select.innerHTML = '';
+      js.candidates.forEach(emp=>{
+        const option = document.createElement('option');
+        option.value = emp.user_id;
+        option.text = emp.username;
+        select.appendChild(option);
+      });
+      closeModal('deleteModal');
+      document.getElementById('replaceManagerModal').style.display = 'flex';
+    } else {
+      alert(js.msg);
+      if(js.success) location.reload();
+    }
+  })
+  .catch(e=>alert('请求失败：'+e));
+}
+
+function submitDeleteWithReplacement(){
+    const user_id = document.getElementById('delete_user_id').value;
+    const new_manager_id = document.getElementById('new_manager_id').value;
+    const pendingAction = document.getElementById('delete_user_id').dataset.pendingAction || 'delete';
+
+    const form = new URLSearchParams();
+    form.append('action', pendingAction); // 'remove' 或 'delete'
+    form.append('new_manager_id', new_manager_id);
+
+    fetch(`/supervisor/delete_user/${user_id}`, {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:form.toString()
+    })
+    .then(r => r.json())
+    .then(js=>{
+        alert(js.msg);
+        if(js.success) location.reload();
+    })
+    .catch(e => alert('请求失败：' + e));
+}
+
+window.onclick = function(e){
+  ['editModal','deleteModal','replaceManagerModal'].forEach(id=>{
+    const modal=document.getElementById(id);
+    if(e.target===modal) modal.style.display='none';
+  });
+}
+</script>
+
+</body>
+</html>

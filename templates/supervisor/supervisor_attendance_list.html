@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出勤记录</title>
+<style>
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: transparent;
+  overflow: auto;
+}
+.card {
+  max-width: 1100px;
+  margin: 20px auto;
+  padding: 30px 25px;
+  background: rgba(255,255,255,0.9);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+.card h3 {
+  color:#2a6f9e;
+  font-size:22px;
+  margin-bottom:15px;
+  text-align:center;
+}
+.back-home{
+  display: block;
+  margin: 25px auto 0;
+  padding:10px 20px;
+  background:#2a6f9e;
+  color:#fff;
+  border-radius:6px;
+  text-decoration:none;
+  font-weight:bold;
+  cursor:pointer;
+  transition:all .3s;
+  text-align: center;
+}
+.back-home:hover{
+  background:#1f557c;
+  transform:translateY(-2px);
+}
+#dateSelectorBtn{
+  padding:8px 15px;
+  background:#2a6f9e;
+  color:#fff;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+  margin-bottom:15px;
+}
+#calendarContainer { display:none; margin-bottom:15px; }
+
+.query-card {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 12px;
+  background: rgba(42,111,158,0.05);
+  padding: 15px 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  align-items: center;
+  text-align: center;
+}
+.query-card { justify-content: center; }
+.button-row { justify-content: center; }
+.query-card .query-item {
+  display:flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+.query-card .query-item label {
+  margin-bottom:4px;
+  font-size:14px;
+  color:#2a6f9e;
+}
+.query-card .query-item input, .query-card .query-item select {
+  padding:6px 10px;
+  border-radius:6px;
+  border:1px solid #ccc;
+  font-size:14px;
+}
+#range-container input { width:90px; }
+#range-container { display:flex; flex-direction: column; }
+.button-row { display:flex; gap:10px; flex-wrap:wrap; }
+.button-row button { padding:6px 20px; border:none; border-radius:6px; cursor:pointer; font-weight:bold; }
+#queryBtn{ background:#2a6f9e; color:#fff; }
+#resetBtn{ background:#f0f0f0; color:#333; }
+#exportBtn{ background:#4CAF50; color:#fff; }
+
+.attendance-table {
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+  font-size:15px;
+}
+.attendance-table th, .attendance-table td {
+  padding:10px;
+  border-bottom:1px solid #ddd;
+  text-align:center;
+}
+.attendance-table th { background:#2a6f9e; color:#fff; }
+
+.normal { color:#2ecc71; font-weight:bold; }
+.late { color:#e74c3c; font-weight:bold; }
+.early { color:#f39c12; font-weight:bold; }
+.absent { color:#555; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h3>📊 出勤记录</h3>
+
+  <button id="dateSelectorBtn">📅 选择日期</button>
+  <div id="calendarContainer"><input type="date" id="attendanceDate"></div>
+
+  <!-- 查询条件 -->
+  <div class="query-card">
+  <!-- 第一行：查询条件 -->
+  <div class="query-row" style="display:flex; justify-content:center; flex-wrap:wrap; gap:12px;">
+    <div class="query-item">
+      <label>查询模式</label>
+      <select id="mode-select">
+        <option value="">-- 请选择 --</option>
+        <option value="exact">精准查询</option>
+        <option value="fuzzy">模糊查询</option>
+        <option value="range">范围查询</option>
+      </select>
+    </div>
+    <div class="query-item">
+      <label>字段</label>
+      <select id="field-select">
+        <option value="">-- 请选择 --</option>
+        <option value="username">姓名</option>
+        <option value="department_name">部门</option>
+        <option value="user_id">员工编号</option>
+        <option value="role">角色</option>
+        <option value="status">状态</option>
+        <option value="attendance_time">出勤时间范围</option>
+      </select>
+    </div>
+    <div class="query-item" id="value-container">
+      <label>查询值</label>
+      <input type="text" id="query-value" placeholder="请输入查询值">
+    </div>
+    <div class="query-item" id="range-container">
+      <label>签到时间 / 签退时间</label>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input type="time" id="range-low" step="1" placeholder="签到时间">
+        <span>~</span>
+        <input type="time" id="range-high" step="1" placeholder="签退时间">
+      </div>
+    </div>
+  </div>
+
+  <!-- 第二行：按钮 -->
+  <div class="button-row" style="justify-content:center; margin-top:10px;">
+    <button id="queryBtn">查询</button>
+    <button id="resetBtn" type="button">重置</button>
+    <button id="exportBtn" type="button">导出 CSV</button>
+  </div>
+</div>
+
+
+  <div id="attendanceListContainer"></div>
+  <button class="back-home" onclick="goHome()">🏠 返回首页</button>
+</div>
+
+<script>
+const btn = document.getElementById('dateSelectorBtn');
+const calendarContainer = document.getElementById('calendarContainer');
+const attendanceDateInput = document.getElementById('attendanceDate');
+const attendanceListContainer = document.getElementById('attendanceListContainer');
+
+btn.addEventListener('click', () => {
+    calendarContainer.style.display = calendarContainer.style.display === 'none' ? 'block' : 'none';
+});
+
+attendanceDateInput.valueAsDate = new Date();
+
+// 控制查询字段显示
+const modeSelect = document.getElementById('mode-select');
+const fieldSelect = document.getElementById('field-select');
+const rangeContainer = document.getElementById('range-container');
+const valueContainer = document.getElementById('value-container');
+const fieldSupport = {
+  "username": ["exact","fuzzy"],
+  "department_name":["exact","fuzzy"],
+  "user_id":["exact"],
+  "role":["exact"],
+  "status":["exact"],
+  "attendance_time": ["range"]
+};
+function updateFieldOptions(){
+  const mode = modeSelect.value;
+  for(let option of fieldSelect.options){
+    const field = option.value;
+    if(!field) continue;
+    if(!mode || fieldSupport[field]?.includes(mode)){
+      option.disabled=false; option.style.color=""; option.title="";
+    } else { option.disabled=true; option.style.color="#aaa"; option.title=`字段【${option.textContent}】不支持当前查询模式`; }
+  }
+  if(fieldSelect.selectedOptions.length && fieldSelect.selectedOptions[0].disabled) fieldSelect.value="";
+}
+function updateInputDisplay(){
+  if(modeSelect.value==='range'){ rangeContainer.style.display='flex'; valueContainer.style.display='none'; }
+  else{ rangeContainer.style.display='none'; valueContainer.style.display='flex'; }
+}
+modeSelect.addEventListener('change',()=>{ updateFieldOptions(); updateInputDisplay(); });
+updateFieldOptions(); updateInputDisplay();
+
+// 加载出勤记录
+function loadAttendance(date, queryParams = {}) {
+  let params = { date, ...queryParams };
+  const queryStr = new URLSearchParams(params).toString();
+
+  // ✅ 添加轻微过渡，避免闪烁
+  attendanceListContainer.style.opacity = '0.6';
+
+  fetch(`/api/supervisor/attendance-list?${queryStr}`)
+    .then(res => res.json())
+    .then(data => {
+      let html = '';
+      if (!data || data.length === 0) {
+        html = `<div style="text-align:center;color:#888;">暂无${modeSelect.value || fieldSelect.value ? '满足条件的' : '当天的'}出勤记录</div>`;
+      } else {
+        data.sort((a, b) => {
+          if (a.department_name !== b.department_name) return a.department_name.localeCompare(b.department_name);
+          if (a.role !== b.role) return a.role.localeCompare(b.role);
+          return a.username.localeCompare(b.username);
+        });
+
+        html = `<table class="attendance-table">
+          <tr><th>员工编号</th><th>姓名</th><th>部门</th><th>角色</th><th>签到时间</th><th>签退时间</th><th>状态</th></tr>`;
+        data.forEach(row => {
+          let statusClass = row.status === '正常' ? 'normal' :
+                            row.status === '迟到' ? 'late' :
+                            row.status === '早退' ? 'early' : 'absent';
+          let roleName = row.role === 'admin' ? '部门经理' : '员工';
+          html += `<tr>
+            <td>${row.user_id}</td>
+            <td>${row.username}</td>
+            <td>${row.department_name || '-'}</td>
+            <td>${roleName}</td>
+            <td>${row.check_in || '-'}</td>
+            <td>${row.check_out || '-'}</td>
+            <td class="${statusClass}">${row.status}</td>
+          </tr>`;
+        });
+        html += `</table>`;
+      }
+
+      // ✅ 平滑替换表格内容
+      setTimeout(() => {
+        attendanceListContainer.innerHTML = html;
+        attendanceListContainer.style.transition = 'opacity 0.3s';
+        attendanceListContainer.style.opacity = '1';
+      }, 150);
+    })
+    .catch(() => {
+      attendanceListContainer.innerHTML = `<div style="text-align:center;color:#e74c3c;">加载失败，请稍后重试</div>`;
+      attendanceListContainer.style.opacity = '1';
+    });
+}
+
+
+attendanceDateInput.addEventListener('change', ()=>{ loadAttendance(attendanceDateInput.value); });
+loadAttendance(attendanceDateInput.value);
+
+// 查询按钮
+document.getElementById('queryBtn').addEventListener('click', e=>{
+  e.preventDefault();
+  const queryParams = {
+    mode: modeSelect.value,
+    field: fieldSelect.value,
+    value: document.getElementById('query-value').value,
+    low: document.getElementById('range-low').value,
+    high: document.getElementById('range-high').value,
+    date: attendanceDateInput.value
+  };
+  loadAttendance(attendanceDateInput.value, queryParams);
+});
+
+// 重置按钮
+document.getElementById('resetBtn').addEventListener('click', e=>{
+  modeSelect.value=''; fieldSelect.value=''; document.getElementById('query-value').value=''; document.getElementById('range-low').value=''; document.getElementById('range-high').value='';
+  updateFieldOptions(); updateInputDisplay();
+  loadAttendance(attendanceDateInput.value);
+});
+
+// 导出 CSV
+document.getElementById('exportBtn').addEventListener('click', e=>{
+  e.preventDefault();
+  const queryParams = {
+    mode: modeSelect.value,
+    field: fieldSelect.value,
+    value: document.getElementById('query-value').value,
+    low: document.getElementById('range-low').value,
+    high: document.getElementById('range-high').value,
+    date: attendanceDateInput.value
+  };
+  const queryStr = new URLSearchParams(queryParams).toString();
+  if(confirm("确定导出当前筛选结果？")){
+    window.open(`/api/supervisor/attendance-export?${queryStr}`,'_blank');
+  }
+});
+
+// 返回首页
+function goHome(){
+    const iframe = parent.document.getElementById('contentFrame');
+    if (iframe) iframe.src = "{{ url_for('supervisor_home') }}";
+    const menuLinks = parent.document.querySelectorAll('.sidebar-menu a');
+    menuLinks.forEach(link=>link.classList.remove('active'));
+    const homeLink = parent.document.querySelector('.sidebar-menu a[data-bg="employee_home.jpg"]');
+    if(homeLink) homeLink.classList.add('active');
+    if(parent.setBackground) parent.setBackground('employee_home.jpg');
+}
+</script>
+</body>
+</html>
